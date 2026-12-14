@@ -77,7 +77,7 @@ To start again with no payments, stop the backend and delete `backend/instance/s
 | `GET /api/health` | Is the server up |
 | `POST /api/payments` | Assess a payment |
 | `GET /api/payments` | Payments checked so far |
-| `GET /api/reviews` | Cases waiting for an analyst |
+| `GET /api/reviews` | Cases waiting for an analyst, and blocked payments to check |
 | `POST /api/reviews/<transaction_id>` | Record `CONFIRMED_FRAUD`, `LEGITIMATE` or `ESCALATED` |
 | `GET /api/log` | Every system decision and analyst action |
 | `GET /api/summary` | Counts; system flags and analyst-confirmed fraud are separate |

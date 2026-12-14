@@ -27,7 +27,7 @@ This is a 48-hour prototype. It must not be used on real payments.
 
 - No QR image scanning or decoding, and QR signatures are not checked.
 - No login. Analyst names are typed in and not verified.
-- Blocked payments are not listed in the review queue, so an honest customer who is blocked has no
-  appeal screen.
+- An analyst can clear a blocked payment, but that does not send it or reverse the block, and the
+  customer has no screen to ask for a check.
 - One server process with a SQLite database; not tested under load or for security.
 - The interface is in English only.

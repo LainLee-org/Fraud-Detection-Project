@@ -64,6 +64,23 @@ function Case({ item, analyst, onDone }) {
   )
 }
 
+function Section({ title, hint, empty, items, analyst, onDone }) {
+  return (
+    <section className="mb-8">
+      <h2 className="font-semibold">
+        {title} ({items.length})
+      </h2>
+      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
+      <div className="mt-3 space-y-4">
+        {items.length === 0 && <Card><p className="text-sm text-muted">{empty}</p></Card>}
+        {items.map((item) => (
+          <Case key={item.transaction_id} item={item} analyst={analyst} onDone={onDone} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export default function ReviewQueue() {
   const { data, error, reload } = useApi(getReviews, 5000)
   const [analyst, setAnalyst] = useState('demo analyst')
@@ -82,12 +99,25 @@ export default function ReviewQueue() {
         </label>
       </PageHeader>
       <ErrorNote message={error} />
-      {data?.length === 0 && <Card><p className="text-sm text-muted">No cases are waiting.</p></Card>}
-      <div className="space-y-4">
-        {data?.map((item) => (
-          <Case key={item.transaction_id} item={item} analyst={analyst} onDone={reload} />
-        ))}
-      </div>
+      {data && (
+        <>
+          <Section
+            title="Waiting for review"
+            empty="No cases are waiting."
+            items={data.filter((i) => i.status !== 'BLOCKED')}
+            analyst={analyst}
+            onDone={reload}
+          />
+          <Section
+            title="Blocked by the system"
+            hint="Already refused. Check these in case an honest customer was stopped. Clearing one does not send the payment."
+            empty="No blocked payments to check."
+            items={data.filter((i) => i.status === 'BLOCKED')}
+            analyst={analyst}
+            onDone={reload}
+          />
+        </>
+      )}
     </>
   )
 }

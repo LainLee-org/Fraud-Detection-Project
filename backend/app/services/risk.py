@@ -59,6 +59,7 @@ class RiskService:
         builder = FeatureBuilder({k: p["home_city"] for k, p in self.payers.items()})
         self.model_name = bundle["model_name"]
         self.test_results = bundle.get("test")
+        self.curve = bundle.get("curve")
         self._beneficiaries = seed_db._beneficiary_rows(dataset_dir)
         self._devices = seed_db._device_rows(dataset_dir)
         review_at = bundle["review_at"] if review_at is None else review_at
@@ -93,10 +94,10 @@ class RiskService:
         }
 
     def evaluation(self):
-        if self.test_results is None:
+        if self.test_results is None or self.curve is None:
             raise PaymentError("No saved test results. Run scripts/train_model.py again.", 503)
         return {"model": self.model_name, "review_at": self.detector.review_at,
-                "block_at": self.detector.block_at, **self.test_results}
+                "block_at": self.detector.block_at, "curve": self.curve, **self.test_results}
 
     @staticmethod
     def _history_row(t):
@@ -222,7 +223,8 @@ def payments():
 
 
 def review_queue():
-    rows = (Decision.query.filter(Decision.status.in_(OPEN_STATUSES))
+    """Open cases, plus blocked payments so a wrongly blocked customer can be cleared."""
+    rows = (Decision.query.filter(Decision.status.in_(OPEN_STATUSES + ("BLOCKED",)))
             .order_by(Decision.created_at).all())
     return [serialise(d) for d in rows]
 

@@ -90,3 +90,16 @@ def test_form_options_payment_list_and_test_results(client):
     assert len(client.get("/api/payments").json) == 1
     result = client.get("/api/evaluation").json
     assert 0 <= result["caught"] <= result["fraud"] and 0 <= result["review_at"] <= result["block_at"]
+    recalls = [p["recall"] for p in result["curve"]["points"]]
+    assert recalls == sorted(recalls) and all(0 <= r <= 1 for r in recalls)
+
+
+def test_blocked_payment_is_listed_and_can_be_cleared(client):
+    blocked = client.post("/api/payments", json=body(beneficiary_id="SYN-ALG-9001-01")).json
+    assert blocked["status"] == "BLOCKED"
+    assert [c["transaction_id"] for c in client.get("/api/reviews").json] == [blocked["transaction_id"]]
+    done = client.post(f"/api/reviews/{blocked['transaction_id']}",
+                       json={"analyst_id": "demo", "verdict": "LEGITIMATE"})
+    assert done.json["status"] == "CLEARED_LEGITIMATE" and done.json["decision"] == "BLOCK"
+    assert client.get("/api/reviews").json == []
+    assert client.get("/api/summary").json["analyst_cleared_legitimate"] == 1

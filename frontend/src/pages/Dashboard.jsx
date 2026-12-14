@@ -1,5 +1,6 @@
 import PageHeader from '../components/PageHeader'
 import { Card, ErrorNote } from '../components/ui'
+import PrecisionRecall from '../components/PrecisionRecall'
 import useApi from '../hooks/useApi'
 import { getEvaluation, getSummary } from '../services/api'
 
@@ -74,6 +75,7 @@ export default function Dashboard() {
             <p className="mt-3 text-xs text-muted">
               The fraud patterns were invented by our own generator, so real results would be much weaker.
             </p>
+            <PrecisionRecall curve={test.curve} />
           </>
         )}
       </Card>

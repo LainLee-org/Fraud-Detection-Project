@@ -42,6 +42,11 @@ Open the case, add a note such as "account not in registry", and click **Confirm
 
 > "A flag is only a candidate. A person decides, and the decision is logged."
 
+Scroll to **Blocked by the system**:
+
+> "Blocked payments are listed too. If an honest customer with a new phone is stopped, an analyst
+> can clear them."
+
 Then open **Transactions** and show the decision log.
 
 ## 6. Results and limits (40 seconds, Dashboard)
@@ -49,6 +54,9 @@ Then open **Transactions** and show the decision log.
 > "System flags and analyst-confirmed fraud are counted separately. We trained on earlier payments
 > and tested on 9,000 later ones: we flagged 227 of 241 frauds, and 154 of 8,759 honest payments.
 > We wrote the fraud patterns ourselves, so real results would be much weaker."
+
+Point at the curve: "This is the trade-off. Catching more fraud costs more false alarms. The two
+dots are our review and block thresholds."
 
 ## Likely questions
 
@@ -58,5 +66,5 @@ Then open **Transactions** and show the decision log.
 | Which model, and why? | A random forest. It beat logistic regression on the validation period (average precision 0.647 against 0.569). |
 | Why these two thresholds? | They are our assumptions: the model flags at most 2% of honest payments, and blocks at 90% precision or better, both measured on validation. A bank would set them from its own costs. |
 | Missed fraud or false alarms? | On validation, the model alone caught 56% of fraud when flagging 0.5% of honest payments, and 74% when flagging 10%. |
-| What about a customer with a new phone? | They may be blocked, especially for a small amount. It is our biggest known weakness. |
+| What about a customer with a new phone? | They may be blocked, especially for a small amount. It is our biggest known weakness. An analyst can clear them, but the payment has to be made again. |
 | Do you scan real QR codes? | No. The form supplies what a QR code and the phone would send. |

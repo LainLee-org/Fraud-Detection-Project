@@ -66,6 +66,26 @@ def block_threshold(y, scores, min_precision):
     return float(thresholds[good[0]]) if len(good) else float(scores.max())
 
 
+def curve_points(y, scores, count=120):
+    """A thinned precision-recall curve for the dashboard chart."""
+    precision, recall, _ = precision_recall_curve(y, scores)
+    precision, recall = precision[:-1], recall[:-1]  # drop sklearn's artificial end point
+    keep = np.unique(np.linspace(0, len(recall) - 1, count).astype(int))
+    # Scores repeat heavily near zero, so also keep one point per step of recall.
+    steps = np.unique(np.round(recall, 2), return_index=True)[1]
+    keep = np.union1d(keep, steps)
+    return sorted(
+        ({"recall": round(float(recall[i]), 4), "precision": round(float(precision[i]), 4)}
+         for i in keep),
+        key=lambda p: p["recall"])
+
+
+def point_at(y, scores, threshold):
+    flagged = scores >= threshold
+    return {"recall": round(float(flagged[y == 1].mean()), 4),
+            "precision": round(float(y[flagged].mean()), 4) if flagged.any() else 0.0}
+
+
 def summarise(y, decisions):
     table = Counter(zip(y.tolist(), decisions))
     caught = table[1, REVIEW] + table[1, BLOCK]
@@ -242,8 +262,11 @@ def train(dataset_dir, model_dir, docs_dir):
     test = {name: combined[name] for name in
             ("caught", "fraud", "alarms", "legit", "recall", "precision")}
     test.update(payments=len(test_rows), start=split[2][3].isoformat(), end=split[2][4].isoformat())
+    curve = {"points": curve_points(test_y, scores),
+             "review": point_at(test_y, scores, review_at),
+             "block": point_at(test_y, scores, block_at)}
     joblib.dump({"model": model, "model_name": model_name, "features": FEATURE_NAMES,
-                 "review_at": review_at, "block_at": block_at, "test": test},
+                 "review_at": review_at, "block_at": block_at, "test": test, "curve": curve},
                 model_dir / "fraud_model.joblib")
     precision, recall, thresholds = precision_recall_curve(test_y, scores)
     with open(docs_dir / "pr_curve.csv", "w", newline="", encoding="utf-8") as fh:
