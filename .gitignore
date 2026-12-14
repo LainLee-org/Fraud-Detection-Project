@@ -13,6 +13,8 @@ venv/
 backend/instance/*.db
 backend/instance/*.sqlite*
 backend/trained_models/*.joblib
+# Generated synthetic dataset — regenerate with: cd backend && python scripts/generate_data.py
+backend/dataset/*.csv
 
 # Node
 node_modules/
