@@ -1,0 +1,33 @@
+# Limitations
+
+This is a 48-hour prototype. It must not be used on real payments.
+
+## Data and results
+
+- **All data is synthetic** and not statistically representative of Algeria.
+- We invented the fraud patterns and the model learned those patterns, so the test results are far
+  better than should be expected on real payments.
+- Test fraud is of the same kinds as training fraud. Nothing shows how new kinds would be handled.
+- The registry rule matches how swapped-account and mule fraud were generated, so its near-perfect
+  catch rate on them is a property of the data.
+- The new-device burst, our hard case, appears only **3 times** in the test period.
+
+## Decisions
+
+- **Honest customers on a new device may be blocked**, particularly for small amounts.
+- About 4 in 10 flags in testing were honest payments.
+- The 2% and 90% targets behind the thresholds are assumptions, not derived from real costs.
+- The score ranks risk; it is not a calibrated probability of fraud.
+- The reasons shown are facts about the payment and any rule that fired. They do not explain exactly
+  how the model reached its score.
+- Payments that were blocked or later confirmed as fraud still count in a customer's history.
+- Analyst decisions do not retrain the model.
+
+## Application
+
+- No QR image scanning or decoding, and QR signatures are not checked.
+- No login. Analyst names are typed in and not verified.
+- Blocked payments are not listed in the review queue, so an honest customer who is blocked has no
+  appeal screen.
+- One server process with a SQLite database; not tested under load or for security.
+- The interface is in English only.

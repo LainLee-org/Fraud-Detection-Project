@@ -1,149 +1,125 @@
 # Sentinel Finance
 
-AI-assisted QR payment fraud detection for the C1 hackathon challenge. It checks a QR payment's
-beneficiary against a trusted merchant registry, scores the transaction with a machine-learning
-model, and returns a **simulated** APPROVE / REVIEW / BLOCK decision with an explanation.
+Fraud detection for instant QR payments, built for the C1 challenge of the BankTech AI & Deep Tech
+Hackathon. Each **simulated** payment gets one of three decisions, **approve, review or block**, with
+reasons. An analyst works the review queue and records what each case really was.
 
-> **Everything here is synthetic.** All merchants, accounts and transactions are fictional, the QR
-> format is a prototype format (not an official Algerian or banking standard), and no real payment
-> is ever processed.
+> **Everything here is synthetic.** Merchants, customers, accounts and payments are invented. No real
+> money moves and no QR image is scanned. See [limitations](docs/limitations.md).
 
-## Status
+## How it decides
 
-| Phase | Scope | State |
-|---|---|---|
-| 1 | Project foundation, backend + frontend running and connected | Done |
-| 2 | Synthetic dataset, merchant registry, database | Done |
-| 3 | QR security engine | Registry check done; QR image decoding not started |
-| 4 | ML fraud model and rules | Done ([results](docs/evaluation.md), [data card](docs/data_card.md)) |
-| 5 | Combined risk assessment, decision log | Done |
-| 6 | Frontend pages wired to the API | Done (payment form, review queue, dashboard, transactions) |
-| 7 | Testing, demo scenarios, limitations | Not started |
+1. **Behaviour features** are computed from earlier payments only: amount against the customer's
+   usual spend, recent payment count, new device, unfamiliar city, night time and similar.
+2. **A random forest model** turns them into a score from 0 to 1.
+3. **Business rules** check the blacklist, whether the receiving account is registered to the
+   merchant, and bursts of payments from a new device.
+4. The **stricter** of the model and the rules wins.
 
-Real-time alerts will use **polling** (simple and reliable); Flask-SocketIO is optional later.
+## Documents
+
+- [Demo script](docs/demo.md)
+- [Test results](docs/evaluation.md) and [precision-recall points](docs/pr_curve.csv)
+- [Data card](docs/data_card.md)
+- [Limitations](docs/limitations.md)
 
 ## Requirements
 
 - Python 3.10+ (developed on 3.12)
-- Node.js 18+ and npm (developed on Node 22)
+- Node.js 20.19+ or 22.12+, with npm
 - No GPU needed
 
-## Setup
+## Setup (once)
 
-### 1. Backend (Flask)
+From the project's root folder, on macOS or Linux:
 
-macOS / Linux:
 ```bash
-cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-python run.py
-```
-
-Windows (PowerShell):
-```powershell
+pip install -r backend/requirements.txt
 cd backend
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
+python scripts/train_model.py     # trains the model; needed before the API can decide
+cd ../frontend
+npm ci
+```
+
+On Windows (PowerShell), replace the first two lines with `py -m venv .venv` and
+`.venv\Scripts\Activate.ps1`.
+
+Settings are optional: copy `backend/.env.example` to `backend/.env` to change them.
+
+## Run
+
+Terminal 1, from the root folder:
+
+```bash
+source .venv/bin/activate
+cd backend
 python run.py
 ```
 
-The API runs at http://127.0.0.1:5000. Check it: http://127.0.0.1:5000/api/health
-
-### 2. Frontend (React + Vite) in a second terminal
+Terminal 2:
 
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The header shows **API online** when the frontend can reach Flask
-(the Vite dev server proxies `/api` to port 5000).
+Open http://localhost:5173. The header shows **API online** when both are running. Port 5000 is the
+API only, so http://127.0.0.1:5000 alone shows "Resource not found"; that is expected.
+
+To start again with no payments, stop the backend and delete `backend/instance/sentinel.db`.
 
 ## API
 
-Train the model once first: `cd backend && python scripts/train_model.py`.
-
 | Method and path | Purpose |
 |---|---|
-| `POST /api/payments` | Assess a payment: approve, review or block, with reasons |
+| `GET /api/health` | Is the server up |
+| `POST /api/payments` | Assess a payment |
+| `GET /api/payments` | Payments checked so far |
 | `GET /api/reviews` | Cases waiting for an analyst |
 | `POST /api/reviews/<transaction_id>` | Record `CONFIRMED_FRAUD`, `LEGITIMATE` or `ESCALATED` |
 | `GET /api/log` | Every system decision and analyst action |
 | `GET /api/summary` | Counts; system flags and analyst-confirmed fraud are separate |
+| `GET /api/options` | Choices for the payment form |
+| `GET /api/evaluation` | Saved test results |
 
 ```bash
-curl -X POST http://127.0.0.1:5000/api/payments -H 'Content-Type: application/json' -d '{
-  "payer_id": "P0001", "merchant_id": "M0001", "beneficiary_id": "SYN-ALG-0001-01",
-  "amount_dzd": 300, "device_id": "NEW-DEVICE", "city": "Constantine"}'
+curl http://127.0.0.1:5000/api/payments \
+ -H 'Content-Type: application/json' \
+ -d '{"payer_id":"P0001", "merchant_id":"M0001",
+ "beneficiary_id":"SYN-ALG-0001-01", "amount_dzd":2500,
+ "device_id":"D-0001", "city":"Constantine"}'
 ```
-
-The API has no login, so run it on your own machine only. Analyst names are not verified.
 
 ## Tests and checks
 
 ```bash
-cd backend && source .venv/bin/activate && python -m pytest -q   # backend tests
-cd frontend && npm run lint && npm run build                     # frontend checks
+cd backend && python -m pytest -q                   # with the virtual environment active
+cd frontend && npm run lint && npm run build
 ```
 
-## Database and synthetic data (Phase 2)
+## Data
 
-All merchants, payers, beneficiaries and transactions are **synthetic demo
-data** with invented identifiers (`M0042`, `P0117`, `SYN-ALG-0042-01`). No real
-RIB/CCP numbers, people, or payments are involved.
+The CSV files in `backend/dataset/` are included: 60 merchants, 300 customers and 60,000 payments
+from 15 October to 13 December 2026, 2.8% of them labelled fraud. `is_fraud` and `fraud_type` are
+never model inputs.
 
-From the `backend` folder (virtualenv activated, see Setup above):
-
-```bash
-python scripts/generate_data.py                    # write the CSVs (seeded, ~60,000 transactions)
-python scripts/seed_db.py                          # create tables + load the merchant registry
-python scripts/seed_db.py --with-transactions      # also load the 60,000 transactions
-```
-
-Windows (PowerShell) uses the same commands after activating `.venv`.
-
-This creates `backend/instance/sentinel.db` (SQLite) and writes the generated
-files to `backend/dataset/`: `merchants.csv`, `beneficiaries.csv`, `payers.csv`,
-`devices.csv`, `blacklisted_destinations.csv`, `transactions.csv`. The CSVs are
-git-ignored generated artefacts — regenerate them any time with the command
-above (same seed ⇒ identical files). Re-running `seed_db.py` clears and reloads
-the demo tables, so it is safe to run repeatedly.
-
-Dataset summary: 60 merchants, 300 payers, ~390 devices over 10 Algerian cities;
-60,000 transactions over 60 days (2026-10-15 to 2026-12-13) with ~2.8% fraud
-across six simulated scenarios (QR beneficiary swap, unusual amount, bursts,
-mule fan-in, account takeover, device/location anomalies). In `transactions.csv`,
-`is_fraud` is the ground-truth label and `fraud_type` is analysis-only — neither
-is ever used as a model feature.
+To regenerate them (same seed, same content), run `python scripts/generate_data.py` in `backend/`,
+then train again. `python scripts/seed_db.py` can load the registry into SQLite; the app does not
+need it, and **it clears saved payments and decisions**.
 
 ## Project layout
 
 ```
 backend/
-  run.py, config.py        entry point and settings (thresholds are configurable via .env)
-  app/routes/              REST endpoints
-  app/models/              database models
-  app/services/            business logic (risk assessment, alerts)
-  app/qr_security/         QR decoding and verification
-  app/fraud_detection/     features, model loading, explanations
-  dataset/                 generated synthetic data (CSVs, git-ignored)
-  trained_models/          saved model files
-  scripts/                 generate_data.py (registry + dataset), seed_db.py (load into SQLite)
+  app/fraud_detection/   features, rules, decision engine
+  app/services/          live assessment, analyst decisions, log
+  app/routes/            REST endpoints
+  app/models/            database tables
+  scripts/               data generation, training, database loading
+  dataset/               synthetic data
   tests/
-frontend/src/
-  pages/ components/ layouts/ services/ hooks/
-docs/                      QR format spec, evaluation notes (added as built)
+frontend/src/            React screens
+docs/                    demo script, results, data card, limitations
 ```
-
-## Security notes
-
-- Fictional data only; no bank credentials or personal data are stored.
-- Uploads are restricted to small image files; content decoded from a QR code is treated as text and
-  never opened or executed.
-- Payment approval is simulated and labelled as such in the UI.
