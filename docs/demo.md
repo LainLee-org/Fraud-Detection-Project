@@ -42,13 +42,15 @@ three times.
 
 ## The dishonest processor (20 seconds, after the burst)
 
-Choose customer **Aicha Kaci (P0003)**, click **Check payment** (expected: **APPROVE**), then
+Open **Demo controls** and choose **Sofiane Amrani (P0008)**. Upload
+`docs/qr_samples/genuine_shop.png`, click **Check payment** (expected: **APPROVE**), then
 **Shop underpaid**: the result shows **Mismatch**. Do not click **Normal payment** a second time
 instead: it adds to the first customer's history and changes what the burst shows.
 
 ## 4. The swapped QR (30 seconds)
 
-Choose customer **Nadia Hammoudi (P0002)** and set **City** to **Constantine**. Then either click
+Open **Demo controls**, choose **Nadia Hammoudi (P0002)** and set **City** to **Constantine**. Then
+either click
 **Upload QR image** and pick `docs/qr_samples/fake_sticker.png`, or show that picture on a phone and
 use **Use camera** → **Take picture**. A red **Danger: do not pay** box appears before any payment.
 Then click **Check payment** to show that the system also sends it to **REVIEW**.

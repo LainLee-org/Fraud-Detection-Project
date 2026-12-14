@@ -9,8 +9,9 @@ reasons. An analyst works the review queue and records what each case really was
 
 ## QR codes
 
-On **New Payment**, upload a QR image or take a picture with the camera. The form is filled and the
-code is checked at once: account against the registry and blacklist, signature, and whether the shop
+On **New Payment**, upload a QR image or take a picture with the camera. The merchant, account and
+amount come from the code and cannot be edited on screen (**Demo controls** set the customer, device
+and city). The code is checked at once: account against the registry and blacklist, signature, and whether the shop
 is registered in your city. Sample codes are in [docs/qr_samples](docs/qr_samples/): genuine, fake
 sticker, altered amount and another city. Recreate them with `python scripts/make_qr_samples.py` in `backend/`.
 

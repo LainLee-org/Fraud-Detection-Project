@@ -41,6 +41,8 @@ This is a 48-hour prototype. It must not be used on real payments.
 
 ## Application
 
+- The QR screen only pays what was scanned, but the server does not require a scan: a request sent
+  straight to the API skips the signature check.
 - QR codes use our own demo format, not an official Algerian or banking standard.
 - The signing keys are in the repository, so anyone could sign a fake code. A real system would keep
   them on the bank's server.
