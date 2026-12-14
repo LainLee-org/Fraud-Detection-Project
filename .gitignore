@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and local config
+.env
+*.env.local
+
+# Database and generated artefacts
+backend/instance/*.db
+backend/instance/*.sqlite*
+backend/trained_models/*.joblib
+
+# Node
+node_modules/
+frontend/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
