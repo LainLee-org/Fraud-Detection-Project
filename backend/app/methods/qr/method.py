@@ -34,7 +34,7 @@ class QrMethod:
         return {"merchants": [{"id": k, "name": m["name"], "city": m["city"],
                                "accounts": accounts.get(k, [])} for k, m in self.merchants.items()]}
 
-    def find_merchant(self, data):
+    def find_payee(self, data):
         merchant = self.merchants.get(text(data, "merchant_id", 20))
         if merchant is None:
             raise PaymentError("Unknown 'merchant_id'.")

@@ -61,19 +61,22 @@ class Transaction(db.Model):
     payer_id = db.Column(
         db.String(20), db.ForeignKey("payers.payer_id"), nullable=False, index=True
     )
+    # "qr" or "transfer". The merchant columns below are empty for a transfer.
+    method = db.Column(db.String(20), nullable=False, default="qr", server_default="qr")
     merchant_id = db.Column(
         db.String(20),
         db.ForeignKey("merchants.merchant_id"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
+    recipient_name = db.Column(db.String(120), nullable=True)  # as typed, transfers only
     # NOTE: deliberately NOT a foreign key. Fraud rows and unknown-beneficiary
     # rows point at accounts that are not in the registry on purpose; Phase 3
     # decides verdicts by looking them up.
     beneficiary_id = db.Column(db.String(24), nullable=False, index=True)
     # Account encoded in the QR. In this simulation it always equals
     # beneficiary_id (the account that would receive the money).
-    qr_destination = db.Column(db.String(24), nullable=False)
+    qr_destination = db.Column(db.String(24), nullable=True)
     amount_dzd = db.Column(db.Integer, nullable=False)
     timestamp = db.Column(db.DateTime, nullable=False, index=True)
     device_id = db.Column(
@@ -84,7 +87,7 @@ class Transaction(db.Model):
     longitude = db.Column(db.Float, nullable=False)
     # Snapshot of the merchant at payment time (history must not change
     # when the registry is edited later).
-    merchant_verification_status = db.Column(db.String(20), nullable=False)
+    merchant_verification_status = db.Column(db.String(20), nullable=True)
     merchant_category = db.Column(db.String(40), nullable=False)
     payer_account_age_days = db.Column(db.Integer, nullable=False)
     # Ground truth for the synthetic dataset ONLY. Never a model feature.

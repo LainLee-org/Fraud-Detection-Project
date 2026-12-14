@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import Decisions from '../components/Decisions'
+import MethodTabs from '../components/MethodTabs'
 import PageHeader from '../components/PageHeader'
+import TransferPayment from '../components/TransferPayment'
 import QrInput from '../components/QrInput'
 import QrVerdict from '../components/QrVerdict'
-import SecurePayment from '../components/SecurePayment'
-import { Card, ErrorNote, PaymentResult } from '../components/ui'
+import { Card, ErrorNote } from '../components/ui'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
 
@@ -33,11 +35,12 @@ export default function NewPayment() {
   const [scan, setScan] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [method, setMethod] = useState('qr')
 
   const header = (
     <PageHeader
       title="New Payment"
-      subtitle="Scan a demo QR code or fill in the form, then check the payment. No money moves."
+      subtitle="Check where the money is going, check the payment, then pay it safely. No money moves."
     />
   )
   if (!options) {
@@ -88,9 +91,25 @@ export default function NewPayment() {
   const unregistered = () =>
     example([{ ...defaults(options, 'P0002', 'M0001', 2500), beneficiary_id: 'SYN-ALG-8000-01' }])
 
+  const tabs = <MethodTabs value={method} onChange={setMethod} />
+  if (method === 'transfer') {
+    return (
+      <>
+        {header}
+        {tabs}
+        {options.transfer ? (
+          <TransferPayment options={options} />
+        ) : (
+          <ErrorNote message="Transfer data or model missing. Run scripts/generate_transfers.py, then scripts/train_transfers.py." />
+        )}
+      </>
+    )
+  }
+
   return (
     <>
       {header}
+      {tabs}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted">Examples:</span>
         <button type="button" className={BUTTON} disabled={busy} onClick={normal}>Normal payment</button>
@@ -207,23 +226,7 @@ export default function NewPayment() {
           </form>
         </Card>
 
-        <Card title="Decision">
-          {results.length === 0 ? (
-            <p className="text-sm text-muted">Send a payment to see the decision and its reasons.</p>
-          ) : (
-            results.map((r) => (
-              <div key={r.transaction_id} className="border-t border-line py-3 first:border-0 first:pt-0">
-                <PaymentResult payment={r} />
-                <SecurePayment payment={r} />
-                {r.decision === 'REVIEW' && (
-                  <p className="mt-2 text-xs text-muted">
-                    Held: it can be paid from Transactions if an analyst marks it legitimate.
-                  </p>
-                )}
-              </div>
-            ))
-          )}
-        </Card>
+        <Decisions results={results} />
       </div>
     </>
   )

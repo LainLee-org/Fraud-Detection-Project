@@ -34,6 +34,8 @@ def create_app(config_object="config.Config"):
 
     with app.app_context():
         from . import models  # noqa: F401  (registers tables as models are added)
+        from .models.migrate import upgrade
+        upgrade(db.engine)
         db.create_all()
 
     return app

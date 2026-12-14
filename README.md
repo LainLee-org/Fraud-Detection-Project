@@ -1,6 +1,6 @@
 # Sentinel Finance
 
-Fraud detection for instant QR payments, built for the C1 challenge of the BankTech AI & Deep Tech
+Fraud detection for instant QR payments, extended to account transfers, built for the C1 challenge of the BankTech AI & Deep Tech
 Hackathon. Each **simulated** payment gets one of three decisions, **approve, review or block**, with
 reasons. An analyst works the review queue and records what each case really was.
 
@@ -32,8 +32,15 @@ When a payment is approved (or an analyst marks a held one legitimate), the paye
 and amount are locked and signed with the server's `SECRET_KEY`. **Pay** then sends it to a
 **simulated** processor. A changed or repeated request is rejected, and the amount the processor
 reports is compared with the approved one (matched or mismatch). A blocked payment can never be
-paid. This step does not depend on QR codes, so another payment method could use it. Only QR is
-built and tested.
+paid. QR payments and account transfers both use this step.
+
+## Account transfer (second payment method)
+
+On **New Payment**, choose **Account transfer**. **Check recipient** flags an unknown or blacklisted
+account, or a name that does not match the holder. The behaviour check has its own model and two
+rules, for account takeover and mule accounts. Then the same review queue and secure payment step
+apply. Test results: [docs/evaluation_transfer.md](docs/evaluation_transfer.md). Without the
+transfer data and model (see Setup), QR still works.
 
 ## Documents
 
@@ -59,7 +66,9 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
 cd backend
-python scripts/train_model.py     # trains the model; needed before the API can decide
+python scripts/train_model.py     # trains the QR model; needed before the API can decide
+python scripts/generate_transfers.py   # synthetic transfer data
+python scripts/train_transfers.py      # trains the transfer model
 cd ../frontend
 npm ci
 ```
@@ -98,6 +107,7 @@ To start again with no payments, stop the backend and delete `backend/instance/s
 | `GET /api/health` | Is the server up |
 | `POST /api/payments` | Assess a payment |
 | `GET /api/payments` | Payments checked so far |
+| `POST /api/transfer/check` | Check a transfer recipient before sending |
 | `POST /api/payments/<transaction_id>/pay` | Send an approved payment once (simulated) and check the right amount arrived |
 | `GET /api/reviews` | Cases waiting for an analyst, and blocked payments to check |
 | `POST /api/reviews/<transaction_id>` | Record `CONFIRMED_FRAUD`, `LEGITIMATE` or `ESCALATED` |
@@ -138,6 +148,7 @@ need it, and **it clears saved payments and decisions**.
 backend/
   app/core/              shared: behaviour history, decision engine, input checks
   app/methods/qr/        QR only: reading codes, signing, registry rules
+  app/methods/transfer/  transfers: recipient check, takeover and mule rules
   app/payment_security/  lock, simulated processor, reconciliation
   app/services/          live assessment, analyst decisions, log
   app/routes/            REST endpoints

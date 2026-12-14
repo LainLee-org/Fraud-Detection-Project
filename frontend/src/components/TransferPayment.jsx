@@ -1,0 +1,231 @@
+import { useState } from 'react'
+import { checkRecipient, errorMessage, submitPayment } from '../services/api'
+import Decisions from './Decisions'
+import { Card, ErrorNote } from './ui'
+
+const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
+const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const LOOK = {
+  verified: ['Recipient checks passed', 'border-safe bg-safe-soft', 'text-safe'],
+  warning: ['Warning', 'border-warn bg-warn-soft', 'text-warn'],
+  danger: ['Danger: do not send', 'border-danger bg-danger-soft', 'text-danger'],
+}
+const MULE_ACCOUNT = 'SYN-ALG-C9001-01'
+const newDevice = () => `NEW-${Date.now().toString(36)}`
+
+export default function TransferPayment({ options }) {
+  const { accounts, contacts, usual } = options.transfer
+  const holder = (id) => accounts.find((a) => a.id === id)?.name ?? ''
+
+  // A customer paying their first usual recipient, their usual amount, on their own phone.
+  const usualTransfer = (payerId) => {
+    const payer = options.payers.find((p) => p.id === payerId) ?? options.payers[0]
+    const account = contacts[payer.id]?.[0] ?? accounts[0].id
+    return {
+      method: 'transfer',
+      payer_id: payer.id,
+      beneficiary_id: account,
+      recipient_name: holder(account),
+      amount_dzd: usual[payer.id] ?? 3000,
+      device_id: payer.devices[0],
+      city: payer.city,
+    }
+  }
+
+  const [form, setForm] = useState(() => usualTransfer('P0001'))
+  const [results, setResults] = useState([])
+  const [check, setCheck] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const payer = options.payers.find((p) => p.id === form.payer_id)
+  const set = (changes) => setForm({ ...form, ...changes })
+  // A verdict only applies to the recipient that was checked.
+  const checked =
+    check && check.account === form.beneficiary_id && check.name === form.recipient_name
+
+  async function run(action) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verify = () =>
+    run(async () => {
+      const result = await checkRecipient({
+        beneficiary_id: form.beneficiary_id,
+        recipient_name: form.recipient_name,
+      })
+      setCheck({ ...result, account: form.beneficiary_id, name: form.recipient_name })
+    })
+
+  const send = (payments) =>
+    run(async () => {
+      setResults([])
+      setForm(payments[payments.length - 1])
+      const done = []
+      for (const payment of payments) {
+        done.push(await submitPayment({ ...payment, amount_dzd: Number(payment.amount_dzd) }))
+        setResults([...done])
+      }
+    })
+
+  const takeover = () => {
+    const base = usualTransfer('P0001')
+    send([{
+      ...base,
+      beneficiary_id: MULE_ACCOUNT,
+      recipient_name: holder(MULE_ACCOUNT),
+      amount_dzd: base.amount_dzd * 12,
+      device_id: newDevice(),
+    }])
+  }
+  // Five different customers, each on their own phone, send to one account.
+  const mule = () =>
+    send(['P0011', 'P0012', 'P0013', 'P0014', 'P0015'].map((id) => ({
+      ...usualTransfer(id),
+      beneficiary_id: MULE_ACCOUNT,
+      recipient_name: holder(MULE_ACCOUNT),
+    })))
+  const wrongName = () => send([{ ...usualTransfer('P0002'), recipient_name: 'Another Person' }])
+
+  const verdict = checked ? LOOK[check.level] : null
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted">Examples:</span>
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => send([usualTransfer('P0001')])}>Usual transfer</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={takeover}>Account takeover</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={mule}>Mule account</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={wrongName}>Wrong recipient name</button>
+      </div>
+      <ErrorNote message={error} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card title="Transfer">
+          <form
+            className="grid gap-3 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              send([form])
+            }}
+          >
+            <label className="text-sm">
+              Customer
+              <select
+                className={INPUT}
+                value={form.payer_id}
+                onChange={(e) => setForm(usualTransfer(e.target.value))}
+              >
+                {options.payers.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} ({p.id})</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Saved recipient
+              <select
+                className={INPUT}
+                value={contacts[form.payer_id]?.includes(form.beneficiary_id) ? form.beneficiary_id : ''}
+                onChange={(e) => set({ beneficiary_id: e.target.value, recipient_name: holder(e.target.value) })}
+              >
+                <option value="" disabled>Someone new</option>
+                {contacts[form.payer_id]?.map((id) => (
+                  <option key={id} value={id}>{holder(id)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Recipient account
+              <input
+                className={`${INPUT} font-mono`}
+                required
+                maxLength={24}
+                value={form.beneficiary_id}
+                onChange={(e) => set({ beneficiary_id: e.target.value })}
+              />
+            </label>
+            <label className="text-sm">
+              Recipient name
+              <input
+                className={INPUT}
+                required
+                maxLength={120}
+                value={form.recipient_name}
+                onChange={(e) => set({ recipient_name: e.target.value })}
+              />
+            </label>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                className={BUTTON}
+                disabled={busy || !form.beneficiary_id.trim() || !form.recipient_name.trim()}
+                onClick={verify}
+              >
+                Check recipient
+              </button>
+              {verdict && (
+                <div role="alert" className={`mt-2 rounded-md border p-3 text-sm ${verdict[1]}`}>
+                  <p className={`font-semibold ${verdict[2]}`}>{verdict[0]}</p>
+                  {check.reasons.map((r) => (
+                    <p key={r}>{r}</p>
+                  ))}
+                </div>
+              )}
+            </div>
+            <label className="text-sm">
+              Amount (DZD)
+              <input
+                className={INPUT}
+                type="number"
+                min="1"
+                max="5000000"
+                step="1"
+                required
+                value={form.amount_dzd}
+                onChange={(e) => set({ amount_dzd: e.target.value })}
+              />
+            </label>
+            <label className="text-sm">
+              City
+              <select className={INPUT} value={form.city} onChange={(e) => set({ city: e.target.value })}>
+                {options.cities.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm sm:col-span-2">
+              Device
+              <select className={INPUT} value={form.device_id} onChange={(e) => set({ device_id: e.target.value })}>
+                {payer.devices.map((d) => (
+                  <option key={d} value={d}>{d} (known)</option>
+                ))}
+                {!payer.devices.includes(form.device_id) && (
+                  <option value={form.device_id}>{form.device_id} (new)</option>
+                )}
+              </select>
+              <button type="button" className="mt-1 text-xs text-accent" onClick={() => set({ device_id: newDevice() })}>
+                Use a new device
+              </button>
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:col-span-2"
+            >
+              {busy ? 'Checking…' : 'Check transfer'}
+            </button>
+          </form>
+        </Card>
+
+        <Decisions results={results} />
+      </div>
+    </>
+  )
+}

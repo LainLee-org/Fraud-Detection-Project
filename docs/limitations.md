@@ -26,6 +26,19 @@ This is a 48-hour prototype. It must not be used on real payments.
 - Payments that were blocked or later confirmed as fraud still count in a customer's history.
 - Analyst decisions do not retrain the model.
 
+## Account transfer
+
+- Less developed than QR: one model type was tried, and no stress test or repeat with other seeds.
+- We invented account takeover and mule fraud ourselves, so the high test results mostly show the
+  model can find our own patterns.
+- On the test period the two rules caught nothing the model missed, and raised honest transfers
+  flagged from 82 to 130. They are kept for their clearer reasons.
+- The first transfers to a mule account can look normal and pass or only be held.
+- Honest group collections can be flagged as a mule account.
+- The name check compares against invented accounts. A real one needs the receiving bank.
+- QR and transfer histories are separate, so a device known from QR payments is not yet known
+  for transfers.
+
 ## Application
 
 - QR codes use our own demo format, not an official Algerian or banking standard.

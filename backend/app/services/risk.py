@@ -6,6 +6,7 @@ Payments must arrive in time order, because features only look backwards.
 import json
 import threading
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 
 import joblib
@@ -20,6 +21,7 @@ from ..core.inputs import MAX_AMOUNT_DZD, PaymentError
 from ..core.inputs import text as _text
 from ..core.rules import APPROVE, BLOCK, REVIEW
 from ..methods.qr.method import QrMethod
+from ..methods.transfer.method import TransferMethod
 from ..models import Decision, PaymentEvent, PaymentLock, Review, Transaction
 from ..payment_security import lock as payment_lock
 from ..payment_security import processor
@@ -37,44 +39,79 @@ OPEN_STATUSES = ("HELD_FOR_REVIEW", "ESCALATED")
 FINAL_STATUSES = ("CONFIRMED_FRAUD", "CLEARED_LEGITIMATE")
 
 
+@dataclass
+class Channel:
+    """One payment method with its own model, thresholds and history."""
+
+    method: object
+    detector: Detector
+    latest: datetime
+    test_results: dict
+    curve: dict
+    model_name: str
+
+
 class RiskService:
     def __init__(self, dataset_dir, model_dir, secret_key, review_at=None, block_at=None):
         self._secret_key = secret_key
-        bundle = joblib.load(model_dir / "fraud_model.joblib")
         self.payers = {p["payer_id"]: p for p in seed_db._payer_rows(dataset_dir)}
-        self.method = QrMethod(dataset_dir)
-        builder = FeatureBuilder({k: p["home_city"] for k, p in self.payers.items()})
-        self.model_name = bundle["model_name"]
-        self.test_results = bundle.get("test")
-        self.curve = bundle.get("curve")
         self._devices = seed_db._device_rows(dataset_dir)
+        self._lock = threading.Lock()
+        live = Transaction.query.join(Decision).all()
+        self.channels = {"qr": self._channel(
+            QrMethod(dataset_dir), model_dir / "fraud_model.joblib",
+            seed_db._transaction_rows(dataset_dir), live, review_at, block_at)}
+        # Transfers are optional: QR keeps working if their data or model is missing.
+        try:
+            transfer = TransferMethod(dataset_dir)
+            self.channels["transfer"] = self._channel(
+                transfer, model_dir / "transfer_model.joblib", transfer.history, live)
+        except FileNotFoundError:
+            pass
+        self.qr = self.channels["qr"].method
+
+    def _channel(self, method, model_path, history, live, review_at=None, block_at=None):
+        bundle = joblib.load(model_path)
         review_at = bundle["review_at"] if review_at is None else review_at
         block_at = bundle["block_at"] if block_at is None else block_at
         if not 0 <= review_at <= block_at:
             raise ValueError("Thresholds must satisfy 0 <= review <= block.")
-        self.detector = Detector(bundle["model"], builder, self.method.rules,
-                                 review_at, block_at)
-        self._lock = threading.Lock()
-
-        history = seed_db._transaction_rows(dataset_dir)
-        live = Transaction.query.join(Decision).all()
-        history += [self._history_row(t) for t in live]
+        builder = FeatureBuilder({k: p["home_city"] for k, p in self.payers.items()})
+        history = history + [self._history_row(t) for t in live if t.method == method.name]
         history.sort(key=lambda r: r["timestamp"])
         for row in history:
             builder.add(row)
-        self.latest = history[-1]["timestamp"] if history else datetime.min
+        return Channel(
+            method, Detector(bundle["model"], builder, method.rules, review_at, block_at),
+            history[-1]["timestamp"] if history else datetime.min,
+            bundle.get("test"), bundle.get("curve"), bundle["model_name"])
+
+    def channel(self, name):
+        if name == "transfer" and name not in self.channels:
+            raise PaymentError(
+                "Transfer data or model missing. Run scripts/generate_transfers.py, then "
+                "scripts/train_transfers.py.", 503)
+        if not isinstance(name, str) or name not in self.channels:
+            raise PaymentError("'method' must be 'qr' or 'transfer'.")
+        return self.channels[name]
+
+    def check_transfer(self, data):
+        return self.channel("transfer").method.check(data)
 
     def options(self):
         """Choices for the payment form."""
         devices = {}
         for d in self._devices:
             devices.setdefault(d["payer_id"], []).append(d["device_id"])
-        return {
+        choices = {
             "payers": [{"id": k, "name": p["name"], "city": p["home_city"],
                         "devices": devices.get(k, [])} for k, p in self.payers.items()],
-            **self.method.options(),
+            **self.qr.options(),
             "cities": sorted(CITY_COORDS),
         }
+        if "transfer" in self.channels:
+            choices["transfer"] = self.channels["transfer"].method.options()
+        return choices
 
     def read_qr(self, filename, image_bytes, customer_city=None, payer_id=None):
         """Check who is asking, then let the QR module read the picture."""
@@ -82,27 +119,30 @@ class RiskService:
             raise PaymentError("Unknown city.")
         if payer_id and payer_id not in self.payers:
             raise PaymentError("Unknown 'payer_id'.")
-        return self.method.read_code(filename, image_bytes, customer_city, payer_id)
+        return self.qr.read_code(filename, image_bytes, customer_city, payer_id)
 
-    def evaluation(self):
-        if self.test_results is None or self.curve is None:
-            raise PaymentError("No saved test results. Run scripts/train_model.py again.", 503)
-        return {"model": self.model_name, "review_at": self.detector.review_at,
-                "block_at": self.detector.block_at, "curve": self.curve, **self.test_results}
+    def evaluation(self, name="qr"):
+        channel = self.channel(name)
+        if channel.test_results is None or channel.curve is None:
+            raise PaymentError("No saved test results. Train the model again.", 503)
+        return {"method": name, "model": channel.model_name,
+                "review_at": channel.detector.review_at, "block_at": channel.detector.block_at,
+                "curve": channel.curve, **channel.test_results}
 
     @staticmethod
     def _history_row(t):
         return {name: getattr(t, name) for name in (
             "payer_id", "merchant_id", "beneficiary_id", "amount_dzd", "timestamp",
-            "device_id", "city", "merchant_category", "payer_account_age_days")}
+            "device_id", "city", "merchant_category", "payer_account_age_days", "recipient_name")}
 
     def _parse(self, data):
         if not isinstance(data, dict):
             raise PaymentError("Send a JSON object.")
+        channel = self.channel(data.get("method", "qr"))
         payer = self.payers.get(_text(data, "payer_id", 20))
         if payer is None:
             raise PaymentError("Unknown 'payer_id'.")
-        merchant = self.method.find_merchant(data)
+        payee = channel.method.find_payee(data)
         amount = data.get("amount_dzd")
         if type(amount) is not int or not 0 < amount <= MAX_AMOUNT_DZD:
             raise PaymentError(f"'amount_dzd' must be a whole number from 1 to {MAX_AMOUNT_DZD}.")
@@ -112,7 +152,7 @@ class RiskService:
 
         raw_time = _text(data, "timestamp", 40, required=False)
         if raw_time is None:
-            when = max(datetime.now().replace(microsecond=0), self.latest)
+            when = max(datetime.now().replace(microsecond=0), channel.latest)
         else:
             try:
                 when = datetime.fromisoformat(raw_time)
@@ -120,13 +160,14 @@ class RiskService:
                 raise PaymentError("'timestamp' must look like 2026-12-14T15:30:00.") from None
             if when.tzinfo is not None:
                 raise PaymentError("Send 'timestamp' as local time, without a timezone.")
-            if when < self.latest:
+            if when < channel.latest:
                 raise PaymentError(
-                    f"'timestamp' cannot be earlier than the last payment ({self.latest.isoformat()}).")
+                    f"'timestamp' cannot be earlier than the last payment ({channel.latest.isoformat()}).")
 
-        destination = self.method.destination(data, merchant)
+        destination = channel.method.destination(data, payee)
         return {
             "transaction_id": f"LIVE-{uuid.uuid4().hex[:16]}",
+            "method": channel.method.name,
             "payer_id": payer["payer_id"],
             **destination,
             "amount_dzd": amount,
@@ -141,7 +182,9 @@ class RiskService:
     def submit(self, data):
         with self._lock:
             tx = self._parse(data)
-            result = self.detector.assess(tx, remember=False, extra_hits=self.method.extra_hits(tx))
+            channel = self.channels[tx["method"]]
+            result = channel.detector.assess(
+                tx, remember=False, extra_hits=channel.method.extra_hits(tx))
             # `is_fraud` keeps its default: a live payment has no ground truth.
             transaction = Transaction(**tx)
             decision = Decision(
@@ -158,8 +201,8 @@ class RiskService:
                 self._lock_payment(transaction)
             db.session.commit()
             # Only remember the payment once it is safely saved.
-            self.detector.builder.add(tx)
-            self.latest = tx["timestamp"]
+            channel.detector.builder.add(tx)
+            channel.latest = tx["timestamp"]
             return serialise(decision)
 
     def review(self, transaction_id, data):
@@ -193,9 +236,9 @@ class RiskService:
                    "recipient_id": transaction.beneficiary_id,
                    "amount_dzd": transaction.amount_dzd}
         db.session.add(PaymentLock(
-            transaction_id=transaction.transaction_id, method=self.method.name, **details,
+            transaction_id=transaction.transaction_id, method=transaction.method, **details,
             signature=payment_lock.sign(
-                self._secret_key, transaction.transaction_id, self.method.name, details)))
+                self._secret_key, transaction.transaction_id, transaction.method, details)))
 
     def pay(self, transaction_id, data):
         """Send an approved payment once, then check the right money arrived."""
@@ -252,11 +295,13 @@ def serialise(decision):
         "transaction_id": t.transaction_id,
         "decision": decision.decision,
         "status": decision.status,
+        "method": t.method,
         "score": round(decision.ml_score, 3),
         "reasons": json.loads(decision.explanation or "[]"),
         "payer_id": t.payer_id,
         "merchant_id": t.merchant_id,
         "beneficiary_id": t.beneficiary_id,
+        "recipient_name": t.recipient_name,
         "amount_dzd": t.amount_dzd,
         "device_id": t.device_id,
         "city": t.city,
@@ -303,6 +348,8 @@ def summary():
     return {
         "data_label": "Synthetic demo data. Analyst actions are demo entries, not real investigations.",
         "payments": len(decisions),
+        "by_method": {m: sum(d.transaction.method == m for d in decisions)
+                      for m in ("qr", "transfer")},
         "decisions": by_decision,
         "flagged_by_system": by_decision[REVIEW] + by_decision[BLOCK],
         "awaiting_review": by_status("HELD_FOR_REVIEW"),

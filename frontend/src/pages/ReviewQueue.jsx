@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
-import { time } from '../components/format'
+import { methodName, time } from '../components/format'
 import { Card, ErrorNote, PaymentResult } from '../components/ui'
 import useApi from '../hooks/useApi'
 import { errorMessage, getReviews, recordReview } from '../services/api'
@@ -34,7 +34,8 @@ function Case({ item, analyst, onDone }) {
     <Card>
       <p className="mb-3 text-xs text-muted">
         <span className="font-mono">{item.transaction_id}</span> · {time(item.timestamp)} · customer{' '}
-        {item.payer_id} · merchant {item.merchant_id} · account{' '}
+        {item.payer_id} · <b>{methodName(item.method)}</b> ·{' '}
+        {item.method === 'transfer' ? `to ${item.recipient_name}` : `merchant ${item.merchant_id}`} · account{' '}
         <span className="font-mono">{item.beneficiary_id}</span> · {item.city}
       </p>
       <PaymentResult payment={item} />

@@ -1,5 +1,5 @@
 import PageHeader from '../components/PageHeader'
-import { dzd, time, words } from '../components/format'
+import { dzd, methodName, time, words } from '../components/format'
 import { Card, DecisionBadge, ErrorNote } from '../components/ui'
 import SecurePayment from '../components/SecurePayment'
 import useApi from '../hooks/useApi'
@@ -30,11 +30,12 @@ export default function Transactions() {
       <ErrorNote message={payments.error || log.error} />
 
       <Card title="Payments (newest first)" className="mb-4">
-        <Table columns={['Time', 'Transaction', 'Customer', 'Amount', 'Decision', 'Status', 'Reasons and payment']}>
+        <Table columns={['Time', 'Transaction', 'Method', 'Customer', 'Amount', 'Decision', 'Status', 'Reasons and payment']}>
           {payments.data?.map((p) => (
             <tr key={p.transaction_id}>
               <td className={`${CELL} whitespace-nowrap`}>{time(p.timestamp)}</td>
               <td className={`${CELL} font-mono text-xs`}>{p.transaction_id}</td>
+              <td className={CELL}>{methodName(p.method)}</td>
               <td className={CELL}>{p.payer_id}</td>
               <td className={`${CELL} whitespace-nowrap`}>{dzd(p.amount_dzd)}</td>
               <td className={CELL}><DecisionBadge decision={p.decision} /></td>

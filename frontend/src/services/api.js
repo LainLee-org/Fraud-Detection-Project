@@ -27,6 +27,8 @@ export const recordReview = (id, review) => data(api.post(`/reviews/${id}`, revi
 export const getLog = () => data(api.get('/log'))
 export const getSummary = () => data(api.get('/summary'))
 export const getEvaluation = () => data(api.get('/evaluation'))
+export const getTransferEvaluation = () => data(api.get('/evaluation?method=transfer'))
+export const checkRecipient = (transfer) => data(api.post('/transfer/check', transfer))
 
 export const decodeQr = (image, city, payerId) => {
   const form = new FormData()

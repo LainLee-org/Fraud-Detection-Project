@@ -50,7 +50,13 @@ def options():
 
 @bp.get("/evaluation")
 def evaluation():
-    return jsonify(_service().evaluation())
+    return jsonify(_service().evaluation(request.args.get("method", "qr")))
+
+
+@bp.post("/transfer/check")
+def check_transfer():
+    """Destination check before sending a transfer."""
+    return jsonify(_service().check_transfer(request.get_json(silent=True)))
 
 
 @bp.post("/qr/decode")

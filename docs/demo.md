@@ -1,4 +1,4 @@
-# Demo script (about 4 minutes)
+# Demo script (about 5 minutes)
 
 ## Before you start
 
@@ -8,6 +8,8 @@
 
 Click each example **once**, in this order. Earlier payments count, so repeating an example changes
 its result.
+
+If time is short, skip step 7: C1 is about QR.
 
 ## 1. The problem (20 seconds, Dashboard)
 
@@ -81,6 +83,18 @@ Then open **Transactions** and show the decision log.
 
 Point at the curve: "This is the trade-off. Catching more fraud costs more false alarms. The two
 dots are our review and block thresholds."
+
+## 7. A second payment method (45 seconds, New Payment, Account transfer)
+
+Click **Usual transfer** (expected: **APPROVE**), **Account takeover** (**BLOCK**), then
+**Mule account** (two **REVIEW**, then three **BLOCK**). On Dashboard, switch the test results to
+**Account transfer**.
+
+> "The same queue and payment protection serve a second method, with its own fraud patterns, data
+> and model. QR is our challenge focus; transfers show the design can grow. Its results are on data
+> we invented, and it has been tested less than QR."
+
+**Wrong recipient name** (**REVIEW**) is an optional extra. Click each example once.
 
 ## Likely questions
 

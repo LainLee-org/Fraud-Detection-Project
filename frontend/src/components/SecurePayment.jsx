@@ -48,7 +48,7 @@ export default function SecurePayment({ payment }) {
             Changed amount
           </button>
           <button type="button" className={BUTTON} disabled={busy} onClick={() => send({ simulate: 'underpaid' })}>
-            Shop underpaid
+            {payment.method === 'transfer' ? 'Recipient underpaid' : 'Shop underpaid'}
           </button>
         </div>
       )}
