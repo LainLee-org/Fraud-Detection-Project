@@ -31,6 +31,8 @@ from app.models import (  # noqa: E402
     Device,
     Merchant,
     Payer,
+    PaymentEvent,
+    PaymentLock,
     QrVerificationSession,
     Review,
     Transaction,
@@ -142,6 +144,8 @@ def _transaction_rows(dataset_dir):
 
 # Delete order matters because of foreign keys (children before parents).
 _CLEAR_ORDER = [
+    PaymentEvent,
+    PaymentLock,
     Review,
     Alert,
     Decision,

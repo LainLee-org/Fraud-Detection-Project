@@ -4,6 +4,7 @@ Importing this package registers every table with SQLAlchemy, which is what
 `app/__init__.py` relies on before calling `db.create_all()`.
 """
 from .merchant import Beneficiary, BlacklistedDestination, Merchant
+from .payment import PaymentEvent, PaymentLock
 from .payer import Device, Payer
 from .transaction import (
     Alert,
@@ -24,4 +25,6 @@ __all__ = [
     "Decision",
     "Alert",
     "Review",
+    "PaymentLock",
+    "PaymentEvent",
 ]

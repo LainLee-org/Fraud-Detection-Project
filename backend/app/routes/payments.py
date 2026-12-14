@@ -13,7 +13,7 @@ def _service():
         config = current_app.config
         try:
             service = risk.RiskService(
-                config["DATASET_DIR"], config["MODEL_DIR"],
+                config["DATASET_DIR"], config["MODEL_DIR"], config["SECRET_KEY"],
                 config["THRESHOLD_REVIEW"], config["THRESHOLD_BLOCK"])
         except FileNotFoundError:
             raise risk.PaymentError(
@@ -36,6 +36,11 @@ def submit_payment():
 @bp.get("/payments")
 def list_payments():
     return jsonify(risk.payments())
+
+
+@bp.post("/payments/<transaction_id>/pay")
+def pay(transaction_id):
+    return jsonify(_service().pay(transaction_id, request.get_json(silent=True)))
 
 
 @bp.get("/options")

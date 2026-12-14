@@ -1,6 +1,7 @@
 import PageHeader from '../components/PageHeader'
 import { dzd, time, words } from '../components/format'
 import { Card, DecisionBadge, ErrorNote } from '../components/ui'
+import SecurePayment from '../components/SecurePayment'
 import useApi from '../hooks/useApi'
 import { getLog, getPayments } from '../services/api'
 
@@ -29,7 +30,7 @@ export default function Transactions() {
       <ErrorNote message={payments.error || log.error} />
 
       <Card title="Payments (newest first)" className="mb-4">
-        <Table columns={['Time', 'Transaction', 'Customer', 'Amount', 'Decision', 'Status', 'Reasons']}>
+        <Table columns={['Time', 'Transaction', 'Customer', 'Amount', 'Decision', 'Status', 'Reasons and payment']}>
           {payments.data?.map((p) => (
             <tr key={p.transaction_id}>
               <td className={`${CELL} whitespace-nowrap`}>{time(p.timestamp)}</td>
@@ -38,7 +39,10 @@ export default function Transactions() {
               <td className={`${CELL} whitespace-nowrap`}>{dzd(p.amount_dzd)}</td>
               <td className={CELL}><DecisionBadge decision={p.decision} /></td>
               <td className={CELL}>{words(p.status)}</td>
-              <td className={`${CELL} min-w-64`}>{p.reasons.join(' ') || '—'}</td>
+              <td className={`${CELL} min-w-64`}>
+                {p.reasons.join(' ') || '—'}
+                <SecurePayment payment={p} />
+              </td>
             </tr>
           ))}
         </Table>
@@ -46,8 +50,8 @@ export default function Transactions() {
 
       <Card title="Decision log (newest first)">
         <Table columns={['Time', 'Who', 'Action', 'Transaction', 'Note']}>
-          {log.data?.slice().reverse().map((e) => (
-            <tr key={`${e.transaction_id}-${e.time}-${e.action}-${e.actor}`}>
+          {log.data?.slice().reverse().map((e, i, all) => (
+            <tr key={all.length - i}>
               <td className={`${CELL} whitespace-nowrap`}>{time(e.time)}</td>
               <td className={CELL}>{e.actor}</td>
               <td className={CELL}>{words(e.action)}</td>

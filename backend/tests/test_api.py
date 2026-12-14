@@ -5,7 +5,8 @@ import cv2
 import numpy as np
 import pytest
 
-from app import create_app
+from app import create_app, db
+from app.models import PaymentLock
 from app.qr_security.qr import make_payload
 from config import TestConfig
 from scripts.generate_data import generate_dataset, write_transactions_csv
@@ -195,3 +196,84 @@ def test_good_scan_clears_a_failed_one(client, trained):
     upload(client, good, payer_id="P0001")
     result = client.post("/api/payments", json=body(device_id="D-0001")).json
     assert not any("safety check" in r for r in result["reasons"])
+
+
+def approved(client):
+    payment = client.post("/api/payments", json=body(device_id="D-0001", amount_dzd=2500)).json
+    assert payment["decision"] == "APPROVE" and payment["payment"]["status"] == "READY"
+    return payment
+
+
+def pay(client, payment, **changes):
+    return client.post(f"/api/payments/{payment['transaction_id']}/pay", json={
+        "payer_id": payment["payer_id"], "recipient_id": payment["beneficiary_id"],
+        "amount_dzd": payment["amount_dzd"], **changes})
+
+
+def actions(client, payment):
+    return [e["action"] for e in client.get("/api/log").json
+            if e["transaction_id"] == payment["transaction_id"]]
+
+
+def test_approved_payment_is_paid_once_and_matches(client):
+    payment = approved(client)
+    done = pay(client, payment)
+    assert done.json["payment"] == {
+        "status": "MATCHED", "debited_dzd": 2500, "received_dzd": 2500}
+    again = pay(client, payment)
+    assert again.status_code == 409 and "only once" in again.json["message"]
+    assert actions(client, payment) == ["APPROVE", "PAYMENT_MATCHED", "PAYMENT_REJECTED"]
+
+
+@pytest.mark.parametrize("change", [
+    {"amount_dzd": 25000}, {"recipient_id": "SYN-ALG-8000-01"}, {"payer_id": "P0002"},
+])
+def test_details_changed_after_approval_are_rejected(client, change):
+    payment = approved(client)
+    response = pay(client, payment, **change)
+    assert response.status_code == 409 and "changed after approval" in response.json["message"]
+    # Nothing was paid, and the approved payment can still be sent unchanged.
+    assert pay(client, payment).json["payment"]["status"] == "MATCHED"
+
+
+def test_underpaid_recipient_is_a_mismatch(client):
+    payment = approved(client)
+    result = pay(client, payment, simulate="underpaid").json["payment"]
+    assert result == {"status": "MISMATCH", "debited_dzd": 2500, "received_dzd": 2000}
+
+
+def test_altered_saved_approval_is_rejected(client):
+    payment = approved(client)
+    with client.application.app_context():
+        db.session.get(PaymentLock, payment["transaction_id"]).amount_dzd = 9
+        db.session.commit()
+    response = pay(client, payment, amount_dzd=9)
+    assert response.status_code == 409 and "altered" in response.json["message"]
+
+
+def test_blocked_payment_can_never_be_paid(client):
+    blocked = client.post("/api/payments", json=body(beneficiary_id="SYN-ALG-9001-01")).json
+    assert blocked["payment"] is None and pay(client, blocked).status_code == 409
+    client.post(f"/api/reviews/{blocked['transaction_id']}",
+                json={"analyst_id": "demo", "verdict": "LEGITIMATE"})
+    assert pay(client, blocked).status_code == 409
+
+
+def test_held_payment_can_be_paid_only_after_an_analyst_clears_it(client):
+    unsigned = png(qr_image(make_payload("M0001", "SYN-ALG-0001-01", 2500)))
+    upload(client, unsigned, payer_id="P0001")  # a failed scan holds the next payment
+    held = client.post("/api/payments", json=body(device_id="D-0001", amount_dzd=2500)).json
+    assert held["decision"] == "REVIEW" and held["payment"] is None
+    assert pay(client, held).status_code == 409
+    cleared = client.post(f"/api/reviews/{held['transaction_id']}",
+                          json={"analyst_id": "demo", "verdict": "LEGITIMATE"}).json
+    assert cleared["payment"]["status"] == "READY"
+    assert pay(client, held).json["payment"]["status"] == "MATCHED"
+
+
+def test_bad_pay_requests(client):
+    payment = approved(client)
+    assert pay(client, payment, amount_dzd="2500").status_code == 400
+    assert pay(client, payment, simulate="steal").status_code == 400
+    assert client.post("/api/payments/nope/pay", json={
+        "payer_id": "P0001", "recipient_id": "x", "amount_dzd": 1}).status_code == 404

@@ -18,8 +18,11 @@ from .. import db
 from ..fraud_detection.engine import Detector
 from ..fraud_detection.features import FeatureBuilder
 from ..fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry, RuleHit
+from ..models import Decision, PaymentEvent, PaymentLock, Review, Transaction
+from ..payment_security import lock as payment_lock
+from ..payment_security import processor
+from ..payment_security.reconcile import reconcile
 from ..qr_security import qr
-from ..models import Decision, Review, Transaction
 
 CITY_COORDS = {name: (lat, lon) for name, lat, lon, _ in CITIES}
 MAX_AMOUNT_DZD = 5_000_000
@@ -55,7 +58,8 @@ def _text(data, name, max_length, required=True):
 
 
 class RiskService:
-    def __init__(self, dataset_dir, model_dir, review_at=None, block_at=None):
+    def __init__(self, dataset_dir, model_dir, secret_key, review_at=None, block_at=None):
+        self._secret_key = secret_key
         bundle = joblib.load(model_dir / "fraud_model.joblib")
         self.payers = {p["payer_id"]: p for p in seed_db._payer_rows(dataset_dir)}
         self.merchants = {m["merchant_id"]: m for m in seed_db._merchant_rows(dataset_dir)}
@@ -210,6 +214,8 @@ class RiskService:
                 created_at=datetime.now(),
             )
             db.session.add_all([transaction, decision])
+            if result["decision"] == APPROVE:
+                self._lock_payment(transaction)
             db.session.commit()
             # Only remember the payment once it is safely saved.
             self.detector.builder.add(tx)
@@ -235,8 +241,69 @@ class RiskService:
             db.session.add(Review(transaction_id=transaction_id, analyst_id=analyst,
                                   verdict=verdict, note=note, created_at=datetime.now()))
             decision.status = STATUS_FOR_VERDICT[verdict]
+            # A held payment the analyst clears may now be paid. A blocked one never is.
+            if verdict == "LEGITIMATE" and decision.decision == REVIEW:
+                self._lock_payment(decision.transaction)
             db.session.commit()
             return serialise(decision)
+
+    def _lock_payment(self, transaction):
+        """Fix who pays, who receives and how much, at the moment of approval."""
+        details = {"payer_id": transaction.payer_id,
+                   "recipient_id": transaction.beneficiary_id,
+                   "amount_dzd": transaction.amount_dzd}
+        db.session.add(PaymentLock(
+            transaction_id=transaction.transaction_id, method="qr", **details,
+            signature=payment_lock.sign(
+                self._secret_key, transaction.transaction_id, "qr", details)))
+
+    def pay(self, transaction_id, data):
+        """Send an approved payment once, then check the right money arrived."""
+        if not isinstance(data, dict):
+            raise PaymentError("Send a JSON object.")
+        request = {"payer_id": _text(data, "payer_id", 20),
+                   "recipient_id": _text(data, "recipient_id", 24),
+                   "amount_dzd": data.get("amount_dzd")}
+        if type(request["amount_dzd"]) is not int:
+            raise PaymentError("'amount_dzd' must be a whole number.")
+        fault = _text(data, "simulate", 20, required=False)
+        if fault not in (None, processor.UNDERPAID):
+            raise PaymentError(f"'simulate' can only be '{processor.UNDERPAID}'.")
+        with self._lock:
+            decision = Decision.query.filter_by(transaction_id=transaction_id).first()
+            if decision is None:
+                raise PaymentError("No decision for this transaction.", 404)
+            locked = db.session.get(PaymentLock, transaction_id)
+            if locked is None:
+                raise PaymentError("This payment is not approved, so it cannot be paid.", 409)
+            reason = payment_lock.refusal(self._secret_key, locked, request)
+            if reason:
+                _record(transaction_id, "PAYMENT_REJECTED", reason)
+                db.session.commit()
+                raise PaymentError(reason, 409)
+            record = processor.settle(locked.recipient_id, locked.amount_dzd, fault)
+            for name, value in record.items():
+                setattr(locked, name, value)
+            locked.processed_at = datetime.now()
+            locked.outcome = reconcile(locked, record)
+            _record(transaction_id, f"PAYMENT_{locked.outcome}",
+                    f"Approved {locked.amount_dzd} DZD, debited {locked.debited_dzd} DZD, "
+                    f"received {locked.received_dzd} DZD (simulated).")
+            db.session.commit()
+            return serialise(decision)
+
+
+def _record(transaction_id, action, note):
+    db.session.add(PaymentEvent(
+        transaction_id=transaction_id, action=action, note=note, created_at=datetime.now()))
+
+
+def _payment_state(locked):
+    """None if the payment may not be sent; otherwise where it stands."""
+    if locked is None:
+        return None
+    return {"status": locked.outcome or "READY", "debited_dzd": locked.debited_dzd,
+            "received_dzd": locked.received_dzd}
 
 
 def serialise(decision):
@@ -255,6 +322,7 @@ def serialise(decision):
         "city": t.city,
         "timestamp": t.timestamp.isoformat(),
         "decided_at": decision.created_at.isoformat(timespec="seconds"),
+        "payment": _payment_state(db.session.get(PaymentLock, t.transaction_id)),
     }
 
 
@@ -280,6 +348,10 @@ def decision_log():
         "time": r.created_at, "actor": r.analyst_id, "action": r.verdict,
         "transaction_id": r.transaction_id, "note": r.note,
     } for r in Review.query.all()]
+    events += [{
+        "time": p.created_at, "actor": "payment security", "action": p.action,
+        "transaction_id": p.transaction_id, "note": p.note,
+    } for p in PaymentEvent.query.order_by(PaymentEvent.event_id).all()]
     events.sort(key=lambda e: e["time"])
     return [{**e, "time": e["time"].isoformat(timespec="seconds")} for e in events]
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QrInput from '../components/QrInput'
 import QrVerdict from '../components/QrVerdict'
+import SecurePayment from '../components/SecurePayment'
 import { Card, ErrorNote, PaymentResult } from '../components/ui'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
@@ -210,7 +211,17 @@ export default function NewPayment() {
           {results.length === 0 ? (
             <p className="text-sm text-muted">Send a payment to see the decision and its reasons.</p>
           ) : (
-            results.map((r) => <PaymentResult key={r.transaction_id} payment={r} />)
+            results.map((r) => (
+              <div key={r.transaction_id} className="border-t border-line py-3 first:border-0 first:pt-0">
+                <PaymentResult payment={r} />
+                <SecurePayment payment={r} />
+                {r.decision === 'REVIEW' && (
+                  <p className="mt-2 text-xs text-muted">
+                    Held: it can be paid from Transactions if an analyst marks it legitimate.
+                  </p>
+                )}
+              </div>
+            ))
           )}
         </Card>
       </div>

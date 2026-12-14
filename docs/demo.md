@@ -1,4 +1,4 @@
-# Demo script (about 3 minutes)
+# Demo script (about 4 minutes)
 
 ## Before you start
 
@@ -21,6 +21,14 @@ Click **Normal payment**. Expected: **APPROVE**.
 > "A usual amount, on the customer's own phone, to the shop's registered account. Nothing gets in
 > the way."
 
+## The protected payment (20 seconds, right after the honest payment)
+
+On the same result, click **Changed amount**: the payment is rejected. Then click
+**Pay 2,500 DZD**: the result shows **Matched**.
+
+> "Approval is not the end. The amount and account are locked, an approval works only once, and we
+> check that what left the customer is what reached the shop. The processor here is simulated."
+
 ## 3. The hard case (40 seconds)
 
 Click **Burst from a new device**. Expected after the normal payment: **REVIEW**, then **BLOCK**
@@ -29,6 +37,12 @@ three times.
 > "Four small payments in seconds from a device we have never seen for this customer. The first
 > could be an honest new phone, so a person checks it. Once more payments follow within minutes,
 > we block. Every decision comes with reasons."
+
+## The dishonest processor (20 seconds, after the burst)
+
+Choose customer **Aicha Kaci (P0003)**, click **Check payment** (expected: **APPROVE**), then
+**Shop underpaid**: the result shows **Mismatch**. Do not click **Normal payment** a second time
+instead: it adds to the first customer's history and changes what the burst shows.
 
 ## 4. The swapped QR (30 seconds)
 

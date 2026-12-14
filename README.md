@@ -26,6 +26,15 @@ sticker, altered amount and another city. Recreate them with `python scripts/mak
 5. After a QR scan that shows **Danger**, that customer cannot have a payment to that account
    approved automatically for 10 minutes.
 
+## Secure payment step
+
+When a payment is approved (or an analyst marks a held one legitimate), the payer, receiving account
+and amount are locked and signed with the server's `SECRET_KEY`. **Pay** then sends it to a
+**simulated** processor. A changed or repeated request is rejected, and the amount the processor
+reports is compared with the approved one (matched or mismatch). A blocked payment can never be
+paid. This step does not depend on QR codes, so another payment method could use it. Only QR is
+built and tested.
+
 ## Documents
 
 - [Demo script](docs/demo.md)
@@ -89,6 +98,7 @@ To start again with no payments, stop the backend and delete `backend/instance/s
 | `GET /api/health` | Is the server up |
 | `POST /api/payments` | Assess a payment |
 | `GET /api/payments` | Payments checked so far |
+| `POST /api/payments/<transaction_id>/pay` | Send an approved payment once (simulated) and check the right amount arrived |
 | `GET /api/reviews` | Cases waiting for an analyst, and blocked payments to check |
 | `POST /api/reviews/<transaction_id>` | Record `CONFIRMED_FRAUD`, `LEGITIMATE` or `ESCALATED` |
 | `GET /api/log` | Every system decision and analyst action |

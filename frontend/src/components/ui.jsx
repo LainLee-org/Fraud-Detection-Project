@@ -45,7 +45,7 @@ export function Reasons({ reasons }) {
 
 export function PaymentResult({ payment }) {
   return (
-    <div className="border-t border-line py-3 first:border-0 first:pt-0">
+    <div>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
         <DecisionBadge decision={payment.decision} />
         <span className="font-medium">{dzd(payment.amount_dzd)}</span>

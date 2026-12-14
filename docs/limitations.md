@@ -42,5 +42,10 @@ This is a 48-hour prototype. It must not be used on real payments.
 - No login. Analyst names are typed in and not verified.
 - An analyst can clear a blocked payment, but that does not send it or reverse the block, and the
   customer has no screen to ask for a check.
+- The payment processor is simulated, so the matched or mismatch result only shows the logic. A real
+  system would compare records from the bank and the shop's settlement.
+- Approval locks do not time out, and are signed with `SECRET_KEY`, whose default is a public
+  development value. Set your own before showing this anywhere but your own computer.
+- The "changed amount" and "shop underpaid" buttons are demo tools and would not exist in a product.
 - One server process with a SQLite database; not tested under load or for security.
 - The interface is in English only.
