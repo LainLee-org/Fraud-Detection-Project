@@ -98,6 +98,15 @@ Click **Usual transfer** (expected: **APPROVE**), **Account takeover** (**BLOCK*
 
 **Wrong recipient name** (**REVIEW**) is an optional extra. Click each example once.
 
+## The honest customer who was held (optional, two windows)
+
+Use one window for the customer (New Payment) and one for the analyst (Review Queue). Do this on a
+fresh database. In **Demo controls**, choose **Sofiane Amrani (P0008)** and click **Use a new
+device**. Upload `docs/qr_samples/other_city.png` and click **Check payment**: **Held for review**.
+In the analyst window click **Legitimate**. Within a few seconds the customer window shows
+**Cleared by the bank** with a **Pay** button. Keep the customer window open: leaving the page loses
+the result, and the payment is then paid from Transactions.
+
 ## Likely questions
 
 | Question | Answer |

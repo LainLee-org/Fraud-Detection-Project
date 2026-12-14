@@ -21,7 +21,10 @@ function destinationStep(check, sent) {
 function fraudStep(results) {
   if (!results.length) return ['idle', 'Waiting']
   if (results.some((r) => r.decision === 'BLOCK')) return ['danger', 'Blocked']
-  if (results.some((r) => r.decision === 'REVIEW')) return ['warn', 'Held for review']
+  const held = results.filter((r) => r.decision === 'REVIEW')
+  if (held.some((r) => r.status === 'CONFIRMED_FRAUD')) return ['danger', 'Refused: fraud']
+  if (held.length && held.every((r) => r.status === 'CLEARED_LEGITIMATE')) return ['safe', 'Cleared by the bank']
+  if (held.length) return ['warn', 'Held for review']
   return ['safe', 'Approved']
 }
 

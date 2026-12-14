@@ -228,7 +228,7 @@ export default function TransferPayment({ options }) {
 
         <Decisions
           results={results}
-          onPaid={(paid) => setResults((all) => all.map((r) => (r.transaction_id === paid.transaction_id ? paid : r)))}
+          onUpdate={(next) => setResults((all) => all.map((r) => (r.transaction_id === next.transaction_id ? next : r)))}
         />
       </div>
     </>

@@ -52,12 +52,20 @@ const BANNER = {
   BLOCK: ['Blocked', Ban, 'border-danger bg-danger-soft', 'text-danger'],
 }
 
+// What a held payment turns into once an analyst has decided.
+const DECIDED = {
+  CLEARED_LEGITIMATE: ['Cleared by the bank', CircleCheck, 'border-safe bg-safe-soft', 'text-safe'],
+  CONFIRMED_FRAUD: ['Refused: fraud', Ban, 'border-danger bg-danger-soft', 'text-danger'],
+}
+
 /** The decision, large enough to read from the back of a room, then the reasons. */
 export function PaymentResult({ payment }) {
-  const [title, Icon, box, tone] = BANNER[payment.decision]
+  const [title, Icon, box, tone] =
+    (payment.decision === 'REVIEW' && DECIDED[payment.status]) || BANNER[payment.decision]
   return (
     <div>
-      <div className={`mb-2 flex items-center gap-3 rounded-lg border-l-4 px-4 py-3 ${box}`}>
+      {/* A new key replays the animation when the analyst's answer arrives. */}
+      <div key={title} className={`animate-rise mb-2 flex items-center gap-3 rounded-lg border-l-4 px-4 py-3 ${box}`}>
         <Icon className={`animate-pop h-9 w-9 shrink-0 ${tone}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className={`text-xl font-semibold leading-tight ${tone}`}>{title}</p>
