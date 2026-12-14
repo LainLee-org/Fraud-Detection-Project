@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Sentinel Finance
 
 AI-assisted QR payment fraud detection for the C1 hackathon challenge. It checks a QR payment's
@@ -14,7 +13,7 @@ model, and returns a **simulated** APPROVE / REVIEW / BLOCK decision with an exp
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Project foundation, backend + frontend running and connected | Done |
-| 2 | Synthetic dataset, merchant registry, database | Not started |
+| 2 | Synthetic dataset, merchant registry, database | Done |
 | 3 | QR security engine | Not started |
 | 4 | ML fraud model | Not started |
 | 5 | Combined risk assessment, alerts, decision log | Not started |
@@ -73,6 +72,36 @@ cd backend && source .venv/bin/activate && python -m pytest -q   # backend tests
 cd frontend && npm run lint && npm run build                     # frontend checks
 ```
 
+## Database and synthetic data (Phase 2)
+
+All merchants, payers, beneficiaries and transactions are **synthetic demo
+data** with invented identifiers (`M0042`, `P0117`, `SYN-ALG-0042-01`). No real
+RIB/CCP numbers, people, or payments are involved.
+
+From the `backend` folder (virtualenv activated, see Setup above):
+
+```bash
+python scripts/generate_data.py                    # write the CSVs (seeded, ~60,000 transactions)
+python scripts/seed_db.py                          # create tables + load the merchant registry
+python scripts/seed_db.py --with-transactions      # also load the 60,000 transactions
+```
+
+Windows (PowerShell) uses the same commands after activating `.venv`.
+
+This creates `backend/instance/sentinel.db` (SQLite) and writes the generated
+files to `backend/dataset/`: `merchants.csv`, `beneficiaries.csv`, `payers.csv`,
+`devices.csv`, `blacklisted_destinations.csv`, `transactions.csv`. The CSVs are
+git-ignored generated artefacts — regenerate them any time with the command
+above (same seed ⇒ identical files). Re-running `seed_db.py` clears and reloads
+the demo tables, so it is safe to run repeatedly.
+
+Dataset summary: 60 merchants, 300 payers, ~390 devices over 10 Algerian cities;
+60,000 transactions over 60 days (2026-10-15 to 2026-12-13) with ~2.8% fraud
+across six simulated scenarios (QR beneficiary swap, unusual amount, bursts,
+mule fan-in, account takeover, device/location anomalies). In `transactions.csv`,
+`is_fraud` is the ground-truth label and `fraud_type` is analysis-only — neither
+is ever used as a model feature.
+
 ## Project layout
 
 ```
@@ -83,8 +112,9 @@ backend/
   app/services/            business logic (risk assessment, alerts)
   app/qr_security/         QR decoding and verification
   app/fraud_detection/     features, model loading, explanations
-  dataset/                 generated synthetic data
+  dataset/                 generated synthetic data (CSVs, git-ignored)
   trained_models/          saved model files
+  scripts/                 generate_data.py (registry + dataset), seed_db.py (load into SQLite)
   tests/
 frontend/src/
   pages/ components/ layouts/ services/ hooks/
@@ -97,6 +127,3 @@ docs/                      QR format spec, evaluation notes (added as built)
 - Uploads are restricted to small image files; content decoded from a QR code is treated as text and
   never opened or executed.
 - Payment approval is simulated and labelled as such in the UI.
-=======
-# QR-Payment-Fraud-Detection
->>>>>>> 31d6258b8cd130ebf6acf39c1efd5a90cfa38524
