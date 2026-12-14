@@ -1,0 +1,61 @@
+merchant_id,name,city,category,verification_status,hmac_key
+M0001,Restaurant Rachedi,Tlemcen,restaurant,verified,demo-hmac-5d920201d193e61cf471f7620a0d4ece
+M0002,Supérette Zerrouki,Béjaïa,grocery,verified,demo-hmac-cf366374857cefcbd2428f360578e55c
+M0003,Mode Nezai,Sétif,clothing,verified,demo-hmac-296b78e8f8ee8c38fcc827b24162f5c4
+M0004,Pharmacie Larbi,Algiers,pharmacy,verified,demo-hmac-23d6f2cdbff4ee18c12b519b49134e0b
+M0005,Pharmacie Meziane,Oran,pharmacy,pending,demo-hmac-77b5657bbb476a141d4589ce6dd67ca9
+M0006,Supérette Hammoudi,Ouargla,grocery,verified,demo-hmac-f5aabca186bf7ebe9a65368810291eef
+M0007,Mode Cherif,Oran,clothing,verified,demo-hmac-48abecef0c8567c1d9b114a2781a7663
+M0008,Électro Kaci,Constantine,electronics,verified,demo-hmac-6c8dbc26a0a69c15bfb12858a1f748f8
+M0009,Restaurant Zerrouki,Sétif,restaurant,verified,demo-hmac-76eb379aa0f1c0a6ce239a324d6efa79
+M0010,Supérette Rahmani,Algiers,grocery,verified,demo-hmac-e501da121f748692b2335b2715e91713
+M0011,Boulangerie Nezai,Batna,bakery,verified,demo-hmac-0dda6409c94846feff1756d95196b8b9
+M0012,Restaurant Mokrani,Ouargla,restaurant,verified,demo-hmac-a427371f43082838ba08db58353c0838
+M0013,Restaurant Khelifi,Algiers,restaurant,verified,demo-hmac-f858c28b75fab3f9bf8decbb3bd50535
+M0014,Kiosque Mobile Annaba,Annaba,telecom_topup,verified,demo-hmac-fac87465a89b5af27c82cd45578e2b0d
+M0015,Restaurant Amrani,Algiers,restaurant,pending,demo-hmac-920bc65c77b2c117b3054da7b183bc1a
+M0016,Kiosque Mobile Oran,Oran,telecom_topup,verified,demo-hmac-9a947bdd5bec4a6f5e01b5259a990972
+M0017,Boulangerie Guendouz,Sétif,bakery,verified,demo-hmac-17417077a5e1f90a689431a4ae191d5a
+M0018,Supérette Boudiaf,Algiers,grocery,verified,demo-hmac-5b28db706eaf974b059f8007692ce364
+M0019,Mode Ferhat,Tlemcen,clothing,verified,demo-hmac-e54cfe941ceb2bfbb76941ac88d774b3
+M0020,Boulangerie Ould Ahmed,Algiers,bakery,verified,demo-hmac-3ec3cb2ee6d5cdea34da3e997690f31a
+M0021,Supérette Amrani,Algiers,grocery,verified,demo-hmac-c6d899c5ee3792dcc77825178fe21e16
+M0022,Pharmacie Rahmani,Oran,pharmacy,pending,demo-hmac-7f46555ddf9b30932fff9e2b1fab0638
+M0023,Électro Bensalem,Béjaïa,electronics,verified,demo-hmac-c992a6720c1a3fb08e737e1579b18886
+M0024,Supérette Mokrani,Béjaïa,grocery,verified,demo-hmac-3baf52136c2b1cb86ea4ea5bf96209a4
+M0025,Station Atlas Annaba,Annaba,fuel_station,verified,demo-hmac-fb5c3e04878167f3ed3453c1a6029942
+M0026,Supérette Kaci,Béjaïa,grocery,verified,demo-hmac-f5b5be49a5ac80e3f2937a367f25b6c8
+M0027,Boulangerie Benmoussa,Algiers,bakery,verified,demo-hmac-24bc5f46391dea6319078f6aa50dc291
+M0028,Kiosque Mobile Oran (Oran),Oran,telecom_topup,verified,demo-hmac-9c0ea5231a0021e37c22709ae921835e
+M0029,Supérette Larbi,Algiers,grocery,verified,demo-hmac-c42c720d94ce7232fcf3bb61fa97adf0
+M0030,Mode Mansouri,Constantine,clothing,verified,demo-hmac-ab59279597c782a91fce117855048f71
+M0031,Supérette Rachedi,Constantine,grocery,verified,demo-hmac-ba2095b06a47fb6f1ea3e12f36afdece
+M0032,Supérette Taleb,Ouargla,grocery,verified,demo-hmac-d34ca8f654f7b89de2dbc8b819c1a419
+M0033,Station Atlas Oran,Oran,fuel_station,verified,demo-hmac-40fa76df563db47327a631aac51de6e4
+M0034,Supérette Benali,Béjaïa,grocery,verified,demo-hmac-03b759c32250a4b56aecb02146a1a4dc
+M0035,Kiosque Mobile Batna,Batna,telecom_topup,verified,demo-hmac-b8b6e294d307839b05f87b4a6fd2acbc
+M0036,Pharmacie Guendouz,Batna,pharmacy,verified,demo-hmac-214bcd3818a17f70beb68c7aa37ab3c0
+M0037,Restaurant Ferhat,Blida,restaurant,verified,demo-hmac-e068eef69eb40c87351f4d55f44bbc68
+M0038,Station Atlas Batna,Batna,fuel_station,verified,demo-hmac-88e5968881e28e5f933865a3a230b32c
+M0039,Restaurant Kaci,Oran,restaurant,verified,demo-hmac-970154ac1d43f8c0f3a7713751ffd51e
+M0040,Mode Boulahia,Algiers,clothing,verified,demo-hmac-63f1edcf0b25c0275e94f56c57e23552
+M0041,Pharmacie Belkacem,Béjaïa,pharmacy,verified,demo-hmac-0771cbb7feff87c2fa577987c53f5deb
+M0042,Kiosque Mobile Ouargla,Ouargla,telecom_topup,verified,demo-hmac-9a548018f39c5d20b3f6ece4a4fc37fc
+M0043,Électro Messaoudi,Algiers,electronics,verified,demo-hmac-c8e45cb5c509afbb52c7015df5e08002
+M0044,Boulangerie Mokrani,Algiers,bakery,verified,demo-hmac-4779bad60399f3fb1f04681c1577a410
+M0045,Supérette Benmoussa,Oran,grocery,verified,demo-hmac-8688880e94be3cd912ba3e100ff37e34
+M0046,Restaurant Guendouz,Constantine,restaurant,verified,demo-hmac-a06a9cf02b49332cc9e4cbf158c9a7b0
+M0047,Boulangerie Messaoudi,Ouargla,bakery,verified,demo-hmac-40c5784cae0671f9c5d6bb462d307df7
+M0048,Restaurant Benali,Annaba,restaurant,verified,demo-hmac-5bf54153bdf2e9035ec25b31975f753b
+M0049,Mode Merabet,Sétif,clothing,verified,demo-hmac-4272d21d55e778fb5023157563d13e08
+M0050,Station Atlas Algiers,Algiers,fuel_station,verified,demo-hmac-d8a4c0df2598e464ed27a922671f3d35
+M0051,Boulangerie Chabane,Constantine,bakery,verified,demo-hmac-4dfb21056ac68850f647b6017be8d0c8
+M0052,Électro Haddad,Oran,electronics,verified,demo-hmac-d722326b4f17f3083e453572cd8e5390
+M0053,Boulangerie Bensalem,Oran,bakery,verified,demo-hmac-5992142d15237c3a91d46e25c33471fa
+M0054,Pharmacie Mansouri,Ouargla,pharmacy,verified,demo-hmac-2ced0eb3199fec70c449e229749003a8
+M0055,Pharmacie Ould Ahmed,Blida,pharmacy,verified,demo-hmac-d47c7d6f6ebe4efef625aaf66e298c62
+M0056,Pharmacie Ferhat,Algiers,pharmacy,verified,demo-hmac-fa308356ff79eac77c049412ae7028f4
+M0057,Kiosque Mobile Annaba (Annaba),Annaba,telecom_topup,verified,demo-hmac-40d16cb8bf69e50c15cd98247bf4b235
+M0058,Boulangerie Zerrouki,Ouargla,bakery,verified,demo-hmac-80be9e6ae7ba255485af61014c22c457
+M0059,Boulangerie Taleb,Constantine,bakery,verified,demo-hmac-0074244cb4cf5a1c899ae4cbcfb1d740
+M0060,Station Atlas Constantine,Constantine,fuel_station,verified,demo-hmac-a04f9158d341c7fcfe6a856845f340ef
