@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Sentinel Finance
 
 AI-assisted QR payment fraud detection for the C1 hackathon challenge. It checks a QR payment's
@@ -96,3 +97,6 @@ docs/                      QR format spec, evaluation notes (added as built)
 - Uploads are restricted to small image files; content decoded from a QR code is treated as text and
   never opened or executed.
 - Payment approval is simulated and labelled as such in the UI.
+=======
+# QR-Payment-Fraud-Detection
+>>>>>>> 31d6258b8cd130ebf6acf39c1efd5a90cfa38524
