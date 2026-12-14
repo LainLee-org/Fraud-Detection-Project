@@ -27,8 +27,9 @@ export const getLog = () => data(api.get('/log'))
 export const getSummary = () => data(api.get('/summary'))
 export const getEvaluation = () => data(api.get('/evaluation'))
 
-export const decodeQr = (image, city) => {
+export const decodeQr = (image, city, payerId) => {
   const form = new FormData()
+  form.append('payer_id', payerId)
   form.append('city', city)
   form.append('image', image, image.name || 'photo.png')
   return data(api.post('/qr/decode', form))

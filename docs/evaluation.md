@@ -44,9 +44,9 @@ synthetic test label says it is fraud. No human dispositions are included.
 | Legitimate flagged (false alarms) | 1 of 8,759 | 153 of 8,759 | 154 of 8,759 |
 | Recall | 35.7% | 71.8% | 94.2% |
 | Precision | 98.9% | 53.1% | 59.6% |
-| Fraud blocked | 16 | 152 | 168 |
+| Fraud blocked | 16 | 152 | 162 |
 | Legitimate blocked | 0 | 16 | 16 |
-| Fraud sent to review | 70 | 21 | 59 |
+| Fraud sent to review | 70 | 21 | 65 |
 | Legitimate sent to review | 1 | 137 | 138 |
 
 Model average precision on test: 0.728. Precision-recall curve points are in `pr_curve.csv`.
@@ -62,6 +62,17 @@ Model average precision on test: 0.728. Precision-recall curve points are in `pr
 | qr_replacement | 49 | 49 | 2 | 49 |
 | unclassified | 3 | 0 | 0 | 0 |
 | unusual_amount | 39 | 0 | 34 | 34 |
+
+## New device alone: review instead of block
+
+A payment the model alone would block is sent to a person when a new device is its only
+strong warning sign. This rule was added after earlier test results had been seen. It
+changes blocks into reviews, never into approvals.
+
+| Period | Fraud moved from block to review | Honest payments moved from block to review |
+|---|---|---|
+| Validation | 6 | 0 |
+| Test | 6 | 0 |
 
 ## Hard case: burst of small payments from a new device (test)
 

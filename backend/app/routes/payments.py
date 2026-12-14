@@ -55,7 +55,8 @@ def decode_qr():
     if image is None:
         raise risk.PaymentError("Attach a picture in the 'image' field.")
     return jsonify(_service().read_qr(
-        image.filename or "", image.read(), request.form.get("city")))
+        image.filename or "", image.read(), request.form.get("city"),
+        request.form.get("payer_id")))
 
 
 @bp.get("/reviews")

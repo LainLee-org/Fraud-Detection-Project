@@ -14,6 +14,26 @@ def combine(hits, score, review_at, block_at):
     return APPROVE
 
 
+def only_sign_is_new_device(features):
+    """A new device with nothing else unusual, such as a customer's new phone."""
+    return bool(
+        features["new_device"]
+        and math.exp(features["log_amount_ratio"]) < 3
+        and features["payer_count_10min"] < 2
+        and not features["away_from_home"]
+        and features["beneficiary_payers_1h"] < 4
+    )
+
+
+def decide(hits, score, review_at, block_at, features):
+    """`combine`, but a new device alone is held for a person instead of refused."""
+    decision = combine(hits, score, review_at, block_at)
+    if (decision == BLOCK and not any(h.action == BLOCK for h in hits)
+            and only_sign_is_new_device(features)):
+        return REVIEW
+    return decision
+
+
 def describe_signals(features):
     """Plain-language facts about the payment (context, not model attribution)."""
     signals = []
@@ -45,14 +65,17 @@ class Detector:
         self.review_at = review_at
         self.block_at = block_at
 
-    def assess(self, tx, remember=True):
+    def assess(self, tx, remember=True, extra_hits=()):
         features = self.builder.compute(tx)
-        hits = apply_rules(tx, features, self.registry)
+        hits = apply_rules(tx, features, self.registry) + list(extra_hits)
         row = [[features[name] for name in FEATURE_NAMES]]
         score = float(self.model.predict_proba(row)[0][1])
-        decision = combine(hits, score, self.review_at, self.block_at)
+        decision = decide(hits, score, self.review_at, self.block_at, features)
 
         reasons = [h.reason for h in hits]
+        if decision != combine(hits, score, self.review_at, self.block_at):
+            reasons.append("A new device is the only strong warning sign, so a person "
+                           "checks this instead of it being blocked.")
         if decision != APPROVE:
             if score >= self.review_at:
                 reasons.append(f"The fraud model scored this payment {score:.2f}.")

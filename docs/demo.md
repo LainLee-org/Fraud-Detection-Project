@@ -23,11 +23,12 @@ Click **Normal payment**. Expected: **APPROVE**.
 
 ## 3. The hard case (40 seconds)
 
-Click **Burst from a new device**. Expected: four payments, **BLOCK**.
+Click **Burst from a new device**. Expected after the normal payment: **REVIEW**, then **BLOCK**
+three times.
 
-> "Four small payments in seconds from a device we have never seen for this customer. Each amount
-> looks harmless. The model uses the new device, and from the third payment a rule also sees the
-> burst. Every decision comes with reasons."
+> "Four small payments in seconds from a device we have never seen for this customer. The first
+> could be an honest new phone, so a person checks it. Once more payments follow within minutes,
+> we block. Every decision comes with reasons."
 
 ## 4. The swapped QR (30 seconds)
 
@@ -75,6 +76,8 @@ dots are our review and block thresholds."
 | Which model, and why? | A random forest. It beat logistic regression on the validation period (average precision 0.647 against 0.569). |
 | Why these two thresholds? | They are our assumptions: the model flags at most 2% of honest payments, and blocks at 90% precision or better, both measured on validation. A bank would set them from its own costs. |
 | Missed fraud or false alarms? | On validation, the model alone caught 56% of fraud when flagging 0.5% of honest payments, and 74% when flagging 10%. |
-| What about a customer with a new phone? | They may be blocked, especially for a small amount. It is our biggest known weakness. An analyst can clear them, but the payment has to be made again. |
+| What about a customer with a new phone? | If that is the only warning sign, we send the payment to review instead of blocking. In our stress test this took blocks on one small purchase from 223 of 300 to none. Three quick purchases on a new phone are still usually blocked. |
+| What did that rule cost? | On the test period, 6 frauds are now held for review instead of blocked. |
+| Is 94% a lucky result? | Across five datasets, fraud flagged ranged from 92% to 94%. That shows stability, not real-world accuracy. |
 | Can you detect every swapped sticker? | No. A genuine code from another nearby shop would pass, so we show the shop name and ask the customer to confirm it. |
 | Do you scan real QR codes? | We read QR images from a file or the camera, in our own signed demo format. It is not an official banking format. |

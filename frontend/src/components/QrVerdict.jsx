@@ -17,6 +17,9 @@ export default function QrVerdict({ check }) {
           ))}
         </ul>
       )}
+      {check.level === 'danger' && (
+        <p className="mt-2">For 10 minutes, this payment cannot be approved automatically.</p>
+      )}
       <p className="mt-2">
         {check.level === 'danger' ? 'The code claims to be' : 'You are paying'}{' '}
         <b>{check.merchant_name}</b> in {check.merchant_city}. Is that the shop in front of you?

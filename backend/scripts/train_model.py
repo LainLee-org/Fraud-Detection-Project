@@ -22,7 +22,7 @@ from sklearn.preprocessing import StandardScaler
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.fraud_detection.engine import combine  # noqa: E402
+from app.fraud_detection.engine import combine, decide  # noqa: E402
 from app.fraud_detection.features import FEATURE_NAMES, FeatureBuilder  # noqa: E402
 from app.fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry, apply_rules  # noqa: E402
 from scripts import seed_db  # noqa: E402
@@ -51,7 +51,7 @@ def build_matrix(rows, registry, home_cities):
         builder.add(row)
     X = np.array([[f[n] for n in FEATURE_NAMES] for f in features], dtype=float)
     y = np.array([row["is_fraud"] for row in rows], dtype=int)
-    return X, y, hits
+    return X, y, hits, features
 
 
 def review_threshold(y, scores, max_false_alarm_rate):
@@ -168,6 +168,18 @@ def write_report(path, info):
         "|---|---|---|---|---|",
     ]
     lines += ["| " + " | ".join(map(str, row)) + " |" for row in info["by_type"]]
+    lines += [
+        "",
+        "## New device alone: review instead of block",
+        "",
+        "A payment the model alone would block is sent to a person when a new device is its only",
+        "strong warning sign. This rule was added after earlier test results had been seen. It",
+        "changes blocks into reviews, never into approvals.",
+        "",
+        "| Period | Fraud moved from block to review | Honest payments moved from block to review |",
+        "|---|---|---|",
+    ]
+    lines += [f"| {n} | {f} | {h} |" for n, f, h in info["softened"]]
     hard = info["hard_case"]
     lines += [
         "",
@@ -192,7 +204,7 @@ def write_report(path, info):
 
 def train(dataset_dir, model_dir, docs_dir):
     rows, registry, home_cities, devices = load(dataset_dir)
-    X, y, hits = build_matrix(rows, registry, home_cities)
+    X, y, hits, features = build_matrix(rows, registry, home_cities)
     n = len(rows)
     a, b = int(n * 0.70), int(n * 0.85)
     train_s, val_s, test_s = slice(0, a), slice(a, b), slice(b, n)
@@ -226,8 +238,17 @@ def train(dataset_dir, model_dir, docs_dir):
     decisions = {
         "rules": [combine(h, 0.0, 2.0, 2.0) for h in test_hits],
         "model": [combine([], s, review_at, block_at) for s in scores],
-        "combined": [combine(h, s, review_at, block_at) for h, s in zip(test_hits, scores)],
+        "combined": [decide(h, s, review_at, block_at, f)
+                     for h, s, f in zip(test_hits, scores, features[b:])],
     }
+
+    # What the new-device softening changes: blocks that become reviews.
+    softened = []
+    for name, part, part_scores in (("Validation", val_s, val_scores), ("Test", test_s, scores)):
+        moved = [label for h, s, f, label in zip(hits[part], part_scores, features[part], y[part])
+                 if combine(h, s, review_at, block_at) == BLOCK
+                 and decide(h, s, review_at, block_at, f) == REVIEW]
+        softened.append((name, int(sum(moved)), int(len(moved) - sum(moved))))
 
     by_type = []
     for kind in sorted({r["fraud_type"] for r in test_rows if r["is_fraud"]}):
@@ -276,6 +297,7 @@ def train(dataset_dir, model_dir, docs_dir):
     info = {"split": split, "candidates": ap, "model_name": model_name,
             "review_at": review_at, "block_at": block_at, "tradeoff": tradeoff,
             "summaries": summaries, "by_type": by_type, "hard_case": hard_case,
+            "softened": softened,
             "test_ap": average_precision_score(test_y, scores)}
     write_report(docs_dir / "evaluation.md", info)
     return info

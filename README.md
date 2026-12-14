@@ -21,13 +21,18 @@ sticker, altered amount and another city. Recreate them with `python scripts/mak
 2. **A random forest model** turns them into a score from 0 to 1.
 3. **Business rules** check the blacklist, whether the receiving account is registered to the
    merchant, and bursts of payments from a new device.
-4. The **stricter** of the model and the rules wins.
+4. The **stricter** of the model and the rules wins, with one exception: when a new device is the
+   only strong warning sign, the payment goes to review instead of being blocked.
+5. After a QR scan that shows **Danger**, that customer cannot have a payment to that account
+   approved automatically for 10 minutes.
 
 ## Documents
 
 - [Demo script](docs/demo.md)
 - [Test results](docs/evaluation.md) and [precision-recall points](docs/pr_curve.csv)
 - [Data card](docs/data_card.md)
+- [Stress test on new devices](docs/stress_test.md) and
+  [stability across seeds](docs/seed_stability.md)
 - [Limitations](docs/limitations.md)
 
 ## Requirements

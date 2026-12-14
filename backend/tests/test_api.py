@@ -176,3 +176,22 @@ def test_scan_verdict_for_sample_codes(client, trained, sample, level, reason):
 def test_unsigned_forged_and_blacklisted_codes_are_danger(client, payload, reason):
     result = upload(client, png(qr_image(payload))).json["check"]
     assert result["level"] == "danger" and any(reason in r for r in result["reasons"])
+
+
+def test_failed_scan_stops_automatic_approval(client):
+    content = png(qr_image(make_payload("M0001", "SYN-ALG-0001-01", 2500)))  # unsigned
+    payment = body(device_id="D-0001", amount_dzd=2500)
+    assert upload(client, content, payer_id="P0001").json["check"]["level"] == "danger"
+    # Editing the amount afterwards does not escape it.
+    result = client.post("/api/payments", json={**payment, "amount_dzd": 2400}).json
+    assert result["decision"] in ("REVIEW", "BLOCK")
+    assert any("failed the safety check" in r for r in result["reasons"])
+
+
+def test_good_scan_clears_a_failed_one(client, trained):
+    good = png(qr_image(samples(trained)["other_city.png"]))  # genuine, signed
+    bad = png(qr_image(make_payload("M0001", "SYN-ALG-0001-01", 2500)))
+    upload(client, bad, payer_id="P0001")
+    upload(client, good, payer_id="P0001")
+    result = client.post("/api/payments", json=body(device_id="D-0001")).json
+    assert not any("safety check" in r for r in result["reasons"])

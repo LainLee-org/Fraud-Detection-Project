@@ -67,6 +67,23 @@ def test_stricter_action_wins():
     assert combine(hit, 0.9, 0.3, 0.7) == BLOCK
 
 
+class AlarmedModel:
+    def predict_proba(self, rows):
+        return [[0.05, 0.95] for _ in rows]
+
+
+def test_new_device_alone_is_reviewed_not_blocked():
+    engine = Detector(AlarmedModel(), FeatureBuilder({"P1": "Oran"}), registry(), 0.3, 0.7)
+    engine.assess(payment(minutes=-3000))
+    alone = engine.assess(payment(device="D9"), remember=False)
+    assert alone["decision"] == REVIEW
+    assert any("only strong warning sign" in r for r in alone["reasons"])
+    # Any second sign keeps the block: another city, or a blacklisted account.
+    assert engine.assess(payment(device="D9", city="Algiers"), remember=False)["decision"] == BLOCK
+    assert engine.assess(payment(device="D9", beneficiary_id="BAD"), remember=False)["decision"] == BLOCK
+    assert engine.assess(payment(), remember=False)["decision"] == BLOCK  # known device
+
+
 def test_generator_includes_small_new_device_bursts():
     data = generate_registry(seed=42)
     owner = {d["device_id"]: d["payer_id"] for d in data["devices"]}

@@ -102,10 +102,11 @@ export default function NewPayment() {
         <Card title="Payment">
           <QrInput
             city={form.city}
-            onRead={({ check, ...fields }, city) => {
+            payerId={form.payer_id}
+            onRead={({ check, ...fields }, scanned) => {
               setResults([])
               setError('')
-              setScan({ check, fields: { ...fields, city } })
+              setScan({ check, fields: { ...fields, ...scanned } })
               setEdited((current) => ({ ...(current ?? form), ...fields }))
             }}
           />

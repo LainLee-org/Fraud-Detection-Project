@@ -14,7 +14,10 @@ This is a 48-hour prototype. It must not be used on real payments.
 
 ## Decisions
 
-- **Honest customers on a new device may be blocked**, particularly for small amounts.
+- **Honest customers on a new phone are still held up.** One purchase usually goes to review; three
+  quick purchases are usually blocked ([stress test](stress_test.md)).
+- The rule that sends a lone new device to review was added after test results had been seen. On the
+  test period it moved 6 frauds, and no honest payments, from block to review.
 - About 4 in 10 flags in testing were honest payments.
 - The 2% and 90% targets behind the thresholds are assumptions, not derived from real costs.
 - The score ranks risk; it is not a calibrated probability of fraud.
@@ -30,8 +33,9 @@ This is a 48-hour prototype. It must not be used on real payments.
   them on the bank's server.
 - A genuine code from another shop in the same city passes every check. Only the customer reading the
   shop name can notice.
-- The scan verdict is advice. It does not change the approve, review or block decision, and a payment
-  can be entered without scanning.
+- After a Danger scan, that customer's payments to that account need at least review for 10 minutes.
+  The memory is lost if the server restarts, and a payment typed in without scanning skips the
+  signature check.
 - The location warning uses the chosen city, not GPS, and honest travellers will see it.
 - Taking a picture needs a camera and browser permission, and works on `localhost` or HTTPS only.
   A blurred or distant picture may not be read.

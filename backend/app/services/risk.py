@@ -6,7 +6,7 @@ Payments must arrive in time order, because features only look backwards.
 import json
 import threading
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import joblib
 
@@ -17,12 +17,14 @@ from scripts.registry_data import CITIES
 from .. import db
 from ..fraud_detection.engine import Detector
 from ..fraud_detection.features import FeatureBuilder
-from ..fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry
+from ..fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry, RuleHit
 from ..qr_security import qr
 from ..models import Decision, Review, Transaction
 
 CITY_COORDS = {name: (lat, lon) for name, lat, lon, _ in CITIES}
 MAX_AMOUNT_DZD = 5_000_000
+# How long a failed QR scan stops the same customer paying that account unchecked.
+FAILED_SCAN_MEMORY = timedelta(minutes=10)
 ALLOWED_IMAGE_EXTENSIONS = Config.ALLOWED_IMAGE_EXTENSIONS
 
 STATUS_FOR_DECISION = {APPROVE: "APPROVED", REVIEW: "HELD_FOR_REVIEW", BLOCK: "BLOCKED"}
@@ -71,6 +73,8 @@ class RiskService:
             raise ValueError("Thresholds must satisfy 0 <= review <= block.")
         self.detector = Detector(bundle["model"], builder, registry, review_at, block_at)
         self._lock = threading.Lock()
+        # (payer, merchant, account) -> time of a scan that showed Danger. In memory only.
+        self._failed_scans = {}
 
         history = seed_db._transaction_rows(dataset_dir)
         live = Transaction.query.join(Decision).all()
@@ -96,10 +100,12 @@ class RiskService:
             "cities": sorted(CITY_COORDS),
         }
 
-    def read_qr(self, filename, image_bytes, customer_city=None):
+    def read_qr(self, filename, image_bytes, customer_city=None, payer_id=None):
         """Turn a QR picture into payment form fields, with a genuineness check."""
         if customer_city and customer_city not in CITY_COORDS:
             raise PaymentError("Unknown city.")
+        if payer_id and payer_id not in self.payers:
+            raise PaymentError("Unknown 'payer_id'.")
         if filename.rsplit(".", 1)[-1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
             raise PaymentError(
                 f"Use an image file: {', '.join(sorted(ALLOWED_IMAGE_EXTENSIONS))}.")
@@ -112,6 +118,12 @@ class RiskService:
             raise PaymentError("The QR code names a merchant that is not in the registry.")
         result = qr.check(payment, payment.pop("sig", None), merchant, self.detector.registry,
                           customer_city, datetime.now().date())
+        if payer_id:
+            key = (payer_id, payment["merchant_id"], payment["beneficiary_id"])
+            if result["level"] == "danger":
+                self._failed_scans[key] = datetime.now()
+            else:
+                self._failed_scans.pop(key, None)  # a later good scan clears it
         return {**payment, "check": result}
 
     def evaluation(self):
@@ -174,10 +186,18 @@ class RiskService:
             "payer_account_age_days": max(0, (when.date() - payer["account_created_at"]).days),
         }
 
+    def _scan_hits(self, tx):
+        key = (tx["payer_id"], tx["merchant_id"], tx["beneficiary_id"])
+        scanned = self._failed_scans.get(key)
+        if scanned is None or datetime.now() - scanned > FAILED_SCAN_MEMORY:
+            return []
+        return [RuleHit("failed_qr_scan", REVIEW,
+                        "The QR code this customer scanned failed the safety check.")]
+
     def submit(self, data):
         with self._lock:
             tx = self._parse(data)
-            result = self.detector.assess(tx, remember=False)
+            result = self.detector.assess(tx, remember=False, extra_hits=self._scan_hits(tx))
             # `is_fraud` keeps its default: a live payment has no ground truth.
             transaction = Transaction(**tx)
             decision = Decision(
