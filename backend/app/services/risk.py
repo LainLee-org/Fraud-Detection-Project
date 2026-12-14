@@ -96,8 +96,10 @@ class RiskService:
             "cities": sorted(CITY_COORDS),
         }
 
-    def read_qr(self, filename, image_bytes):
-        """Turn an uploaded or photographed QR code into payment form fields."""
+    def read_qr(self, filename, image_bytes, customer_city=None):
+        """Turn a QR picture into payment form fields, with a genuineness check."""
+        if customer_city and customer_city not in CITY_COORDS:
+            raise PaymentError("Unknown city.")
         if filename.rsplit(".", 1)[-1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
             raise PaymentError(
                 f"Use an image file: {', '.join(sorted(ALLOWED_IMAGE_EXTENSIONS))}.")
@@ -105,9 +107,12 @@ class RiskService:
             payment = qr.parse_payload(qr.read_text(image_bytes), MAX_AMOUNT_DZD)
         except qr.QrError as error:
             raise PaymentError(str(error)) from None
-        if payment["merchant_id"] not in self.merchants:
+        merchant = self.merchants.get(payment["merchant_id"])
+        if merchant is None:
             raise PaymentError("The QR code names a merchant that is not in the registry.")
-        return payment
+        result = qr.check(payment, payment.pop("sig", None), merchant, self.detector.registry,
+                          customer_city, datetime.now().date())
+        return {**payment, "check": result}
 
     def evaluation(self):
         if self.test_results is None or self.curve is None:

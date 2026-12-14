@@ -25,8 +25,14 @@ This is a 48-hour prototype. It must not be used on real payments.
 
 ## Application
 
-- QR codes use our own demo format, not an official Algerian or banking standard. They are not
-  signed, so only the registry check catches a swapped account.
+- QR codes use our own demo format, not an official Algerian or banking standard.
+- The signing keys are in the repository, so anyone could sign a fake code. A real system would keep
+  them on the bank's server.
+- A genuine code from another shop in the same city passes every check. Only the customer reading the
+  shop name can notice.
+- The scan verdict is advice. It does not change the approve, review or block decision, and a payment
+  can be entered without scanning.
+- The location warning uses the chosen city, not GPS, and honest travellers will see it.
 - Taking a picture needs a camera and browser permission, and works on `localhost` or HTTPS only.
   A blurred or distant picture may not be read.
 - No login. Analyst names are typed in and not verified.

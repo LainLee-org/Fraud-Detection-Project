@@ -31,15 +31,19 @@ Click **Burst from a new device**. Expected: four payments, **BLOCK**.
 
 ## 4. The swapped QR (30 seconds)
 
-Choose customer **Nadia Hammoudi (P0002)**. Then either click **Upload QR image** and pick
-`docs/qr_samples/fake_sticker.png`, or show that picture on a phone and use **Use camera** →
-**Take picture**. The receiving account changes to `SYN-ALG-8000-01`. Click **Check payment**.
-Expected: **REVIEW**.
+Choose customer **Nadia Hammoudi (P0002)** and set **City** to **Constantine**. Then either click
+**Upload QR image** and pick `docs/qr_samples/fake_sticker.png`, or show that picture on a phone and
+use **Use camera** → **Take picture**. A red **Danger: do not pay** box appears before any payment.
+Then click **Check payment** to show that the system also sends it to **REVIEW**.
+
+If there is time, scan `genuine_shop.png` (checks passed), `altered_amount.png` (signature does not
+match) and `other_city.png` (location warning).
 
 If the camera or upload fails, click **Unregistered account** instead.
 
 > "Someone has put their own account behind a shop's QR code. The model alone can miss this, because
-> the behaviour looks normal. The registry rule catches it. That is why we use both."
+> the behaviour looks normal. The scan warns the customer at once: the account is not the shop's and
+> the code is not signed. That is why we use both."
 
 ## 5. The analyst (30 seconds, Review Queue)
 
@@ -72,4 +76,5 @@ dots are our review and block thresholds."
 | Why these two thresholds? | They are our assumptions: the model flags at most 2% of honest payments, and blocks at 90% precision or better, both measured on validation. A bank would set them from its own costs. |
 | Missed fraud or false alarms? | On validation, the model alone caught 56% of fraud when flagging 0.5% of honest payments, and 74% when flagging 10%. |
 | What about a customer with a new phone? | They may be blocked, especially for a small amount. It is our biggest known weakness. An analyst can clear them, but the payment has to be made again. |
-| Do you scan real QR codes? | We read QR images from a file or the camera, in our own demo format. It is not an official banking format, and we do not check signatures. |
+| Can you detect every swapped sticker? | No. A genuine code from another nearby shop would pass, so we show the shop name and ask the customer to confirm it. |
+| Do you scan real QR codes? | We read QR images from a file or the camera, in our own signed demo format. It is not an official banking format. |

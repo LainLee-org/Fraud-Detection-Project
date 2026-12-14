@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QrInput from '../components/QrInput'
+import QrVerdict from '../components/QrVerdict'
 import { Card, ErrorNote, PaymentResult } from '../components/ui'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
@@ -28,6 +29,7 @@ export default function NewPayment() {
   const { data: options, error: loadError } = useApi(getOptions)
   const [edited, setEdited] = useState(null)
   const [results, setResults] = useState([])
+  const [scan, setScan] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -50,6 +52,10 @@ export default function NewPayment() {
   const form = edited ?? defaults(options, 'P0001', 'M0001', 2500)
   const payer = options.payers.find((p) => p.id === form.payer_id)
   const set = (changes) => setEdited({ ...form, ...changes })
+  // A verdict only applies to exactly what was scanned.
+  const scanStillMatches =
+    scan &&
+    Object.entries(scan.fields).every(([name, value]) => String(form[name]) === String(value))
 
   async function send(payments) {
     setBusy(true)
@@ -69,13 +75,17 @@ export default function NewPayment() {
     }
   }
 
-  const normal = () => send([defaults(options, 'P0001', 'M0001', 2500)])
+  const example = (payments) => {
+    setScan(null)
+    send(payments)
+  }
+  const normal = () => example([defaults(options, 'P0001', 'M0001', 2500)])
   const burst = () => {
     const device_id = newDevice()
-    send([300, 450, 250, 600].map((a) => ({ ...defaults(options, 'P0001', 'M0001', a), device_id })))
+    example([300, 450, 250, 600].map((a) => ({ ...defaults(options, 'P0001', 'M0001', a), device_id })))
   }
   const unregistered = () =>
-    send([{ ...defaults(options, 'P0002', 'M0001', 2500), beneficiary_id: 'SYN-ALG-8000-01' }])
+    example([{ ...defaults(options, 'P0002', 'M0001', 2500), beneficiary_id: 'SYN-ALG-8000-01' }])
 
   return (
     <>
@@ -90,12 +100,19 @@ export default function NewPayment() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Payment">
-          <QrInput onRead={(fields) => {
-            setResults([])
-            setError('')
-            setEdited((current) => ({ ...(current ?? form), ...fields }))
-          }}
+          <QrInput
+            city={form.city}
+            onRead={({ check, ...fields }, city) => {
+              setResults([])
+              setError('')
+              setScan({ check, fields: { ...fields, city } })
+              setEdited((current) => ({ ...(current ?? form), ...fields }))
+            }}
           />
+          {scanStillMatches && <QrVerdict check={scan.check} />}
+          {scan && !scanStillMatches && (
+            <p className="mb-4 text-sm text-muted">Details changed since the scan. Scan again to re-check.</p>
+          )}
           <form
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {

@@ -1,0 +1,26 @@
+const LOOK = {
+  verified: ['Checks passed', 'border-safe bg-safe-soft', 'text-safe'],
+  warning: ['Warning', 'border-warn bg-warn-soft', 'text-warn'],
+  danger: ['Danger: do not pay', 'border-danger bg-danger-soft', 'text-danger'],
+}
+
+// Advice shown right after a scan. It does not replace the payment decision.
+export default function QrVerdict({ check }) {
+  const [title, box, tone] = LOOK[check.level]
+  return (
+    <div role="alert" className={`mb-4 rounded-md border p-3 text-sm ${box}`}>
+      <p className={`font-semibold ${tone}`}>{title}</p>
+      {check.reasons.length > 0 && (
+        <ul className="mt-1 list-disc pl-5">
+          {check.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2">
+        {check.level === 'danger' ? 'The code claims to be' : 'You are paying'}{' '}
+        <b>{check.merchant_name}</b> in {check.merchant_city}. Is that the shop in front of you?
+      </p>
+    </div>
+  )
+}

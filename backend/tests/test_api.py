@@ -9,7 +9,7 @@ from app import create_app
 from app.qr_security.qr import make_payload
 from config import TestConfig
 from scripts.generate_data import generate_dataset, write_transactions_csv
-from scripts.make_qr_samples import qr_image
+from scripts.make_qr_samples import qr_image, samples
 from scripts.registry_data import generate_registry, write_registry_csvs
 from scripts.train_model import train
 
@@ -115,8 +115,8 @@ def png(image):
     return cv2.imencode(".png", image)[1].tobytes()
 
 
-def upload(client, content, name="code.png"):
-    return client.post("/api/qr/decode", data={"image": (io.BytesIO(content), name)},
+def upload(client, content, name="code.png", **fields):
+    return client.post("/api/qr/decode", data={"image": (io.BytesIO(content), name), **fields},
                        content_type="multipart/form-data")
 
 
@@ -124,8 +124,8 @@ def test_qr_image_fills_the_payment(client):
     text = make_payload("M0001", "SYN-ALG-8000-01", 2500)
     response = upload(client, png(qr_image(text)))
     assert response.status_code == 200
-    assert response.json == {"merchant_id": "M0001", "beneficiary_id": "SYN-ALG-8000-01",
-                             "amount_dzd": 2500}
+    assert {k: v for k, v in response.json.items() if k != "check"} == {
+        "merchant_id": "M0001", "beneficiary_id": "SYN-ALG-8000-01", "amount_dzd": 2500}
 
 
 def test_qr_is_found_in_a_large_rotated_photo(client):
@@ -153,3 +153,26 @@ def test_bad_qr_uploads_are_rejected(client, content, name, message):
 
 def test_qr_upload_without_a_file(client):
     assert client.post("/api/qr/decode").status_code == 400
+
+
+@pytest.mark.parametrize("sample, level, reason", [
+    ("genuine_shop.png", "verified", None),
+    ("fake_sticker.png", "danger", "does not belong"),
+    ("altered_amount.png", "danger", "signature does not match"),
+    ("other_city.png", "warning", "registered in Tlemcen"),
+])
+def test_scan_verdict_for_sample_codes(client, trained, sample, level, reason):
+    content = png(qr_image(samples(trained)[sample]))
+    result = upload(client, content, city="Constantine").json["check"]
+    assert result["level"] == level
+    assert reason is None and not result["reasons"] or any(reason in r for r in result["reasons"])
+
+
+@pytest.mark.parametrize("payload, reason", [
+    (make_payload("M0001", "SYN-ALG-0001-01", 2500), "not signed"),
+    (make_payload("M0001", "SYN-ALG-0001-01", 2500, "wrong-key"), "signature does not match"),
+    (make_payload("M0001", "SYN-ALG-9001-01", 2500, "wrong-key"), "blacklist"),
+])
+def test_unsigned_forged_and_blacklisted_codes_are_danger(client, payload, reason):
+    result = upload(client, png(qr_image(payload))).json["check"]
+    assert result["level"] == "danger" and any(reason in r for r in result["reasons"])

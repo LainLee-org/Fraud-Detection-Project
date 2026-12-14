@@ -4,7 +4,7 @@ import { decodeQr, errorMessage } from '../services/api'
 const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
 
 // Fills the payment form from a QR code: either an image file or a camera picture.
-export default function QrInput({ onRead }) {
+export default function QrInput({ city, onRead }) {
   const [camera, setCamera] = useState(false)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -41,9 +41,9 @@ export default function QrInput({ onRead }) {
     setBusy(true)
     setMessage({ text: 'Reading…', bad: false })
     try {
-      onRead(await decodeQr(image))
+      onRead(await decodeQr(image, city), city)
       setCamera(false)
-      setMessage({ text: 'QR code read. Check the details, then press Check payment.', bad: false })
+      setMessage({ text: 'QR code read.', bad: false })
     } catch (e) {
       setMessage({ text: errorMessage(e), bad: true })
     } finally {
