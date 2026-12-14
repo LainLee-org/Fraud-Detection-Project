@@ -14,10 +14,10 @@ model, and returns a **simulated** APPROVE / REVIEW / BLOCK decision with an exp
 |---|---|---|
 | 1 | Project foundation, backend + frontend running and connected | Done |
 | 2 | Synthetic dataset, merchant registry, database | Done |
-| 3 | QR security engine | Not started |
-| 4 | ML fraud model | Not started |
-| 5 | Combined risk assessment, alerts, decision log | Not started |
-| 6 | Frontend pages wired to the API | Not started (pages are placeholders) |
+| 3 | QR security engine | Registry check done; QR image decoding not started |
+| 4 | ML fraud model and rules | Done ([results](docs/evaluation.md), [data card](docs/data_card.md)) |
+| 5 | Combined risk assessment, decision log | Done |
+| 6 | Frontend pages wired to the API | Done (payment form, review queue, dashboard, transactions) |
 | 7 | Testing, demo scenarios, limitations | Not started |
 
 Real-time alerts will use **polling** (simple and reliable); Flask-SocketIO is optional later.
@@ -64,6 +64,26 @@ npm run dev
 
 Open http://localhost:5173. The header shows **API online** when the frontend can reach Flask
 (the Vite dev server proxies `/api` to port 5000).
+
+## API
+
+Train the model once first: `cd backend && python scripts/train_model.py`.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/payments` | Assess a payment: approve, review or block, with reasons |
+| `GET /api/reviews` | Cases waiting for an analyst |
+| `POST /api/reviews/<transaction_id>` | Record `CONFIRMED_FRAUD`, `LEGITIMATE` or `ESCALATED` |
+| `GET /api/log` | Every system decision and analyst action |
+| `GET /api/summary` | Counts; system flags and analyst-confirmed fraud are separate |
+
+```bash
+curl -X POST http://127.0.0.1:5000/api/payments -H 'Content-Type: application/json' -d '{
+  "payer_id": "P0001", "merchant_id": "M0001", "beneficiary_id": "SYN-ALG-0001-01",
+  "amount_dzd": 300, "device_id": "NEW-DEVICE", "city": "Constantine"}'
+```
+
+The API has no login, so run it on your own machine only. Analyst names are not verified.
 
 ## Tests and checks
 

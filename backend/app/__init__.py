@@ -14,8 +14,10 @@ def create_app(config_object="config.Config"):
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     from .routes.health import bp as health_bp
+    from .routes.payments import bp as payments_bp
 
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(payments_bp, url_prefix="/api")
 
     # Consistent JSON errors for the frontend.
     @app.errorhandler(404)

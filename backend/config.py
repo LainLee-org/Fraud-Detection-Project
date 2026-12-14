@@ -5,8 +5,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def _float(name, default):
-    return float(os.getenv(name, default))
+def _optional_float(name):
+    value = os.getenv(name)
+    return float(value) if value else None
 
 
 class Config:
@@ -25,9 +26,10 @@ class Config:
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "5")) * 1024 * 1024
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp"}
 
-    # Decision thresholds on the final 0-1 risk score (configurable, tuned in Phase 4).
-    THRESHOLD_REVIEW = _float("THRESHOLD_REVIEW", 0.30)
-    THRESHOLD_BLOCK = _float("THRESHOLD_BLOCK", 0.75)
+    # Optional overrides for the model-score thresholds. When unset, the values chosen on
+    # the validation period (saved with the trained model) are used.
+    THRESHOLD_REVIEW = _optional_float("THRESHOLD_REVIEW")
+    THRESHOLD_BLOCK = _optional_float("THRESHOLD_BLOCK")
 
     # Paths
     DATASET_DIR = BASE_DIR / "dataset"

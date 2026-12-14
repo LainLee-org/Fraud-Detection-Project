@@ -403,8 +403,10 @@ def _unusual_amount_row(rng, idx):
 def _burst_rows(rng, idx, count):
     """Fraud 3: bursts — 4-12 quick payments to (usually) a new beneficiary,
     in campaigns of a few minutes. Early rows may look harmless; later rows
-    show the velocity. Fills exactly `count` rows."""
+    show the velocity. Every other campaign is the hard case: *small* payments
+    from a device this payer does not normally use. Fills exactly `count` rows."""
     rows = []
+    campaign_number = 0
     while len(rows) < count:
         campaign_size = min(rng.randint(4, 12), count - len(rows))
         payer = rng.choice(idx.payers)
@@ -412,6 +414,9 @@ def _burst_rows(rng, idx, count):
         merchant = idx.merchant_by_id[idx.beneficiary_owner[beneficiary_id]]
         start = _random_timestamp(rng)
         lat, lon = _city_coords(rng, payer["home_city"])
+        new_device = campaign_number % 2 == 0
+        attacker_device = idx.foreign_device(rng, payer["payer_id"]) if new_device else None
+        campaign_number += 1
         for _ in range(campaign_size):
             timestamp = start + timedelta(seconds=rng.randint(0, 900))
             row = _base_row(
@@ -419,9 +424,10 @@ def _burst_rows(rng, idx, count):
                 payer,
                 merchant,
                 beneficiary_id,
-                _typical_amount(rng, merchant["category"], payer),
+                rng.randint(150, 900) if new_device
+                else _typical_amount(rng, merchant["category"], payer),
                 timestamp,
-                idx.payer_device(rng, payer["payer_id"]),
+                attacker_device or idx.payer_device(rng, payer["payer_id"]),
                 payer["home_city"],
                 lat,
                 lon,

@@ -1,5 +1,62 @@
-import ComingSoon from '../components/ComingSoon'
+import PageHeader from '../components/PageHeader'
+import { dzd, time, words } from '../components/format'
+import { Card, DecisionBadge, ErrorNote } from '../components/ui'
+import useApi from '../hooks/useApi'
+import { getLog, getPayments } from '../services/api'
+
+function Table({ columns, children }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted">
+          <tr>{columns.map((c) => <th key={c} className="py-2 pr-4 font-medium">{c}</th>)}</tr>
+        </thead>
+        <tbody className="align-top">{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+const CELL = 'border-t border-line py-2 pr-4'
 
 export default function Transactions() {
-  return <ComingSoon title="Transaction Monitoring" subtitle="Search, filter and inspect analysed transactions." phase="Phase 6" />
+  const payments = useApi(getPayments, 5000)
+  const log = useApi(getLog, 5000)
+
+  return (
+    <>
+      <PageHeader title="Transactions" subtitle="Payments checked by the system, and the log of every decision." />
+      <ErrorNote message={payments.error || log.error} />
+
+      <Card title="Payments (newest first)" className="mb-4">
+        <Table columns={['Time', 'Transaction', 'Customer', 'Amount', 'Decision', 'Status', 'Reasons']}>
+          {payments.data?.map((p) => (
+            <tr key={p.transaction_id}>
+              <td className={`${CELL} whitespace-nowrap`}>{time(p.timestamp)}</td>
+              <td className={`${CELL} font-mono text-xs`}>{p.transaction_id}</td>
+              <td className={CELL}>{p.payer_id}</td>
+              <td className={`${CELL} whitespace-nowrap`}>{dzd(p.amount_dzd)}</td>
+              <td className={CELL}><DecisionBadge decision={p.decision} /></td>
+              <td className={CELL}>{words(p.status)}</td>
+              <td className={`${CELL} min-w-64`}>{p.reasons.join(' ') || '—'}</td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+
+      <Card title="Decision log (newest first)">
+        <Table columns={['Time', 'Who', 'Action', 'Transaction', 'Note']}>
+          {log.data?.slice().reverse().map((e) => (
+            <tr key={`${e.transaction_id}-${e.time}-${e.action}-${e.actor}`}>
+              <td className={`${CELL} whitespace-nowrap`}>{time(e.time)}</td>
+              <td className={CELL}>{e.actor}</td>
+              <td className={CELL}>{words(e.action)}</td>
+              <td className={`${CELL} font-mono text-xs`}>{e.transaction_id}</td>
+              <td className={CELL}>{e.note ?? '—'}</td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </>
+  )
 }

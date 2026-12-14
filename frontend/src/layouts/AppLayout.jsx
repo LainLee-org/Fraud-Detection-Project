@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
-  LayoutDashboard, ScanQrCode, ListTree, BellRing, ClipboardCheck, ShieldCheck, Menu, X,
+  LayoutDashboard, ScanQrCode, ListTree, ClipboardCheck, ShieldCheck, Menu, X,
 } from 'lucide-react'
 import BackendStatus from '../components/BackendStatus'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/qr-scanner', label: 'QR Scanner', icon: ScanQrCode },
+  { to: '/qr-scanner', label: 'New Payment', icon: ScanQrCode },
   { to: '/transactions', label: 'Transactions', icon: ListTree },
-  { to: '/alerts', label: 'Fraud Alerts', icon: BellRing },
   { to: '/reviews', label: 'Review Queue', icon: ClipboardCheck },
 ]
 

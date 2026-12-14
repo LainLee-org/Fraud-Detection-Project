@@ -16,4 +16,15 @@ export function errorMessage(err) {
 
 export const getHealth = () => api.get('/health').then((r) => r.data)
 
+const data = (request) => request.then((r) => r.data)
+
+export const getOptions = () => data(api.get('/options'))
+export const getPayments = () => data(api.get('/payments'))
+export const submitPayment = (payment) => data(api.post('/payments', payment))
+export const getReviews = () => data(api.get('/reviews'))
+export const recordReview = (id, review) => data(api.post(`/reviews/${id}`, review))
+export const getLog = () => data(api.get('/log'))
+export const getSummary = () => data(api.get('/summary'))
+export const getEvaluation = () => data(api.get('/evaluation'))
+
 export default api
