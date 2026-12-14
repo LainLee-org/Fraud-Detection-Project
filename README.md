@@ -136,8 +136,9 @@ need it, and **it clears saved payments and decisions**.
 
 ```
 backend/
-  app/fraud_detection/   features, rules, decision engine
-  app/qr_security/       QR image reading
+  app/core/              shared: behaviour history, decision engine, input checks
+  app/methods/qr/        QR only: reading codes, signing, registry rules
+  app/payment_security/  lock, simulated processor, reconciliation
   app/services/          live assessment, analyst decisions, log
   app/routes/            REST endpoints
   app/models/            database tables

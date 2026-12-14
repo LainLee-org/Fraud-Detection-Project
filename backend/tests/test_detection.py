@@ -1,9 +1,11 @@
 """Detection engine: features, rules, decisions and the new-device burst."""
+from functools import partial
 from datetime import date, datetime, timedelta
 
-from app.fraud_detection.engine import Detector, combine
-from app.fraud_detection.features import FeatureBuilder
-from app.fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry, RuleHit
+from app.core.engine import Detector, combine
+from app.core.features import FeatureBuilder
+from app.core.rules import APPROVE, BLOCK, REVIEW, RuleHit
+from app.methods.qr.rules import Registry, apply_rules
 from scripts.generate_data import generate_dataset
 from scripts.registry_data import generate_registry
 
@@ -30,7 +32,8 @@ class QuietModel:
 
 
 def detector():
-    return Detector(QuietModel(), FeatureBuilder({"P1": "Oran"}), registry(), 0.3, 0.7)
+    return Detector(QuietModel(), FeatureBuilder({"P1": "Oran"}),
+                    partial(apply_rules, registry=registry()), 0.3, 0.7)
 
 
 def test_features_ignore_labels_and_the_current_payment():
@@ -73,7 +76,8 @@ class AlarmedModel:
 
 
 def test_new_device_alone_is_reviewed_not_blocked():
-    engine = Detector(AlarmedModel(), FeatureBuilder({"P1": "Oran"}), registry(), 0.3, 0.7)
+    engine = Detector(AlarmedModel(), FeatureBuilder({"P1": "Oran"}),
+                    partial(apply_rules, registry=registry()), 0.3, 0.7)
     engine.assess(payment(minutes=-3000))
     alone = engine.assess(payment(device="D9"), remember=False)
     assert alone["decision"] == REVIEW

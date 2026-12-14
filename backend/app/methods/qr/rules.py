@@ -3,18 +3,7 @@
 The model deliberately does not see registry information, so the report can
 show what the rules and the model each contribute.
 """
-from dataclasses import dataclass
-
-BLOCK = "BLOCK"
-REVIEW = "REVIEW"
-APPROVE = "APPROVE"
-
-
-@dataclass(frozen=True)
-class RuleHit:
-    code: str
-    action: str
-    reason: str
+from ...core.rules import BLOCK, REVIEW, RuleHit
 
 
 class Registry:

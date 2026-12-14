@@ -9,6 +9,7 @@ import random
 import sys
 from collections import Counter
 from datetime import datetime, time, timedelta
+from functools import partial
 from pathlib import Path
 
 import joblib
@@ -16,9 +17,10 @@ import joblib
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.fraud_detection.engine import Detector, combine  # noqa: E402
-from app.fraud_detection.features import FeatureBuilder  # noqa: E402
-from app.fraud_detection.rules import APPROVE, BLOCK, REVIEW  # noqa: E402
+from app.core.engine import Detector, combine  # noqa: E402
+from app.core.features import FeatureBuilder  # noqa: E402
+from app.core.rules import APPROVE, BLOCK, REVIEW  # noqa: E402
+from app.methods.qr.rules import apply_rules  # noqa: E402
 from scripts.generate_data import _city_coords, _Indexes, _typical_amount  # noqa: E402
 from scripts.registry_data import START_DATE, generate_registry  # noqa: E402
 from scripts.train_model import load  # noqa: E402
@@ -78,7 +80,7 @@ def main():
         builder = FeatureBuilder(home_cities)  # fresh history for each group
         for row in rows:
             builder.add(row)
-        detector = Detector(bundle["model"], builder, registry,
+        detector = Detector(bundle["model"], builder, partial(apply_rules, registry=registry),
                             bundle["review_at"], bundle["block_at"])
         results = run_group(detector, idx, random.Random(SEED), start_day, low_high, amounts)
         for label, pick in (("before", 0), ("after", 1)):

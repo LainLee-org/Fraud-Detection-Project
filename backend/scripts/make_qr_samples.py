@@ -10,7 +10,7 @@ import cv2
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.qr_security.qr import make_payload, sign  # noqa: E402
+from app.methods.qr.code import make_payload, sign  # noqa: E402
 from scripts.seed_db import _merchant_rows  # noqa: E402
 
 

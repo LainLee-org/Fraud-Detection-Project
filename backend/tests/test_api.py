@@ -7,7 +7,7 @@ import pytest
 
 from app import create_app, db
 from app.models import PaymentLock
-from app.qr_security.qr import make_payload
+from app.methods.qr.code import make_payload
 from config import TestConfig
 from scripts.generate_data import generate_dataset, write_transactions_csv
 from scripts.make_qr_samples import qr_image, samples

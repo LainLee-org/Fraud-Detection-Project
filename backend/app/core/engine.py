@@ -2,7 +2,7 @@
 import math
 
 from .features import FEATURE_NAMES
-from .rules import APPROVE, BLOCK, REVIEW, apply_rules
+from .rules import APPROVE, BLOCK, REVIEW
 
 
 def combine(hits, score, review_at, block_at):
@@ -56,18 +56,21 @@ def describe_signals(features):
 
 
 class Detector:
-    """Scores payments one at a time, in time order."""
+    """Scores payments one at a time, in time order.
 
-    def __init__(self, model, builder, registry, review_at, block_at):
+    `rules(tx, features)` belongs to the payment method and returns its rule hits.
+    """
+
+    def __init__(self, model, builder, rules, review_at, block_at):
         self.model = model
         self.builder = builder
-        self.registry = registry
+        self.rules = rules
         self.review_at = review_at
         self.block_at = block_at
 
     def assess(self, tx, remember=True, extra_hits=()):
         features = self.builder.compute(tx)
-        hits = apply_rules(tx, features, self.registry) + list(extra_hits)
+        hits = self.rules(tx, features) + list(extra_hits)
         row = [[features[name] for name in FEATURE_NAMES]]
         score = float(self.model.predict_proba(row)[0][1])
         decision = decide(hits, score, self.review_at, self.block_at, features)

@@ -22,9 +22,10 @@ from sklearn.preprocessing import StandardScaler
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.fraud_detection.engine import combine, decide  # noqa: E402
-from app.fraud_detection.features import FEATURE_NAMES, FeatureBuilder  # noqa: E402
-from app.fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry, apply_rules  # noqa: E402
+from app.core.engine import combine, decide  # noqa: E402
+from app.core.features import FEATURE_NAMES, FeatureBuilder  # noqa: E402
+from app.core.rules import APPROVE, BLOCK, REVIEW  # noqa: E402
+from app.methods.qr.rules import Registry, apply_rules  # noqa: E402
 from scripts import seed_db  # noqa: E402
 
 # Policy choices used to set thresholds on the validation period.
