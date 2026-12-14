@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import {
+  ArrowUpRight, Ban, CircleCheck, Clock, Hourglass, ReceiptText, ShieldCheck, TriangleAlert,
+} from 'lucide-react'
 import MethodTabs from '../components/MethodTabs'
 import PageHeader from '../components/PageHeader'
 import { Card, ErrorNote } from '../components/ui'
@@ -6,11 +9,22 @@ import PrecisionRecall from '../components/PrecisionRecall'
 import useApi from '../hooks/useApi'
 import { getEvaluation, getSummary, getTransferEvaluation } from '../services/api'
 
-function Stat({ label, value, tone = '' }) {
+const STAT_TONE = {
+  plain: ['border-t-accent', 'text-accent', ''],
+  safe: ['border-t-safe', 'text-safe', 'text-safe'],
+  warn: ['border-t-warn', 'text-warn', 'text-warn'],
+  danger: ['border-t-danger', 'text-danger', 'text-danger'],
+}
+
+function Stat({ label, value, icon: Icon, tone = 'plain' }) {
+  const [edge, iconColor, number] = STAT_TONE[tone]
   return (
-    <Card>
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold ${tone}`}>{value}</p>
+    <Card className={`animate-rise border-t-4 ${edge}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-muted">{label}</p>
+        <Icon className={`h-6 w-6 shrink-0 ${iconColor}`} aria-hidden="true" />
+      </div>
+      <p className={`mt-1 text-4xl font-semibold ${number}`}>{value}</p>
     </Card>
   )
 }
@@ -70,20 +84,20 @@ export default function Dashboard() {
         <>
           <h2 className="mb-2 font-semibold">What the system decided</h2>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label={`Payments checked (${s.by_method.qr} QR, ${s.by_method.transfer} transfer)`} value={s.payments} />
-            <Stat label="Approved" value={s.decisions.APPROVE} tone="text-safe" />
-            <Stat label="Sent to review" value={s.decisions.REVIEW} tone="text-warn" />
-            <Stat label="Blocked" value={s.decisions.BLOCK} tone="text-danger" />
+            <Stat label={`Payments checked (${s.by_method.qr} QR, ${s.by_method.transfer} transfer)`} value={s.payments} icon={ReceiptText} />
+            <Stat label="Approved" value={s.decisions.APPROVE} tone="safe" icon={CircleCheck} />
+            <Stat label="Sent to review" value={s.decisions.REVIEW} tone="warn" icon={Clock} />
+            <Stat label="Blocked" value={s.decisions.BLOCK} tone="danger" icon={Ban} />
           </div>
           <h2 className="mb-2 font-semibold">What an analyst confirmed</h2>
           <p className="mb-2 text-sm text-muted">
             The system flagged {s.flagged_by_system} payments. Flags are not confirmed fraud.
           </p>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Confirmed fraud" value={s.analyst_confirmed_fraud} tone="text-danger" />
-            <Stat label="Cleared as legitimate" value={s.analyst_cleared_legitimate} tone="text-safe" />
-            <Stat label="Escalated" value={s.analyst_escalated} />
-            <Stat label="Waiting for review" value={s.awaiting_review} tone="text-warn" />
+            <Stat label="Confirmed fraud" value={s.analyst_confirmed_fraud} tone="danger" icon={TriangleAlert} />
+            <Stat label="Cleared as legitimate" value={s.analyst_cleared_legitimate} tone="safe" icon={ShieldCheck} />
+            <Stat label="Escalated" value={s.analyst_escalated} icon={ArrowUpRight} />
+            <Stat label="Waiting for review" value={s.awaiting_review} tone="warn" icon={Hourglass} />
           </div>
         </>
       )}

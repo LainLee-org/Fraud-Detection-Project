@@ -1,3 +1,4 @@
+import { Ban, CircleCheck, Clock } from 'lucide-react'
 import { dzd, words } from './format'
 
 const LOOK = {
@@ -43,15 +44,30 @@ export function Reasons({ reasons }) {
   )
 }
 
+const FIRST_STATUS = ['APPROVED', 'HELD_FOR_REVIEW', 'BLOCKED']
+
+const BANNER = {
+  APPROVE: ['Approved', CircleCheck, 'border-safe bg-safe-soft', 'text-safe'],
+  REVIEW: ['Held for review', Clock, 'border-warn bg-warn-soft', 'text-warn'],
+  BLOCK: ['Blocked', Ban, 'border-danger bg-danger-soft', 'text-danger'],
+}
+
+/** The decision, large enough to read from the back of a room, then the reasons. */
 export function PaymentResult({ payment }) {
+  const [title, Icon, box, tone] = BANNER[payment.decision]
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
-        <DecisionBadge decision={payment.decision} />
-        <span className="font-medium">{dzd(payment.amount_dzd)}</span>
-        <span className="text-muted">
-          model score {payment.score.toFixed(2)} · {words(payment.status)}
-        </span>
+      <div className={`mb-2 flex items-center gap-3 rounded-lg border-l-4 px-4 py-3 ${box}`}>
+        <Icon className={`animate-pop h-9 w-9 shrink-0 ${tone}`} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className={`text-xl font-semibold leading-tight ${tone}`}>{title}</p>
+          <p className="text-xs text-muted">
+            model score {payment.score.toFixed(2)}
+            {/* Only mention the status once it says more than the title does. */}
+            {!FIRST_STATUS.includes(payment.status) && ` · ${words(payment.status)}`}
+          </p>
+        </div>
+        <p className="text-xl font-semibold whitespace-nowrap">{dzd(payment.amount_dzd)}</p>
       </div>
       <Reasons reasons={payment.reasons} />
     </div>

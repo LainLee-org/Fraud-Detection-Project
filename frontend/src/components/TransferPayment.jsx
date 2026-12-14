@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { checkRecipient, errorMessage, submitPayment } from '../services/api'
 import Decisions from './Decisions'
+import Steps from './Steps'
 import { Card, ErrorNote } from './ui'
 
 const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
@@ -106,6 +107,7 @@ export default function TransferPayment({ options }) {
         <button type="button" className={BUTTON} disabled={busy} onClick={wrongName}>Wrong recipient name</button>
       </div>
       <ErrorNote message={error} />
+      <Steps check={checked ? check : null} results={results} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Transfer">
@@ -171,7 +173,7 @@ export default function TransferPayment({ options }) {
                 Check recipient
               </button>
               {verdict && (
-                <div role="alert" className={`mt-2 rounded-md border p-3 text-sm ${verdict[1]}`}>
+                <div role="alert" className={`mt-2 rounded-md border p-3 text-sm ${verdict[1]} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
                   <p className={`font-semibold ${verdict[2]}`}>{verdict[0]}</p>
                   {check.reasons.map((r) => (
                     <p key={r}>{r}</p>
@@ -224,7 +226,10 @@ export default function TransferPayment({ options }) {
           </form>
         </Card>
 
-        <Decisions results={results} />
+        <Decisions
+          results={results}
+          onPaid={(paid) => setResults((all) => all.map((r) => (r.transaction_id === paid.transaction_id ? paid : r)))}
+        />
       </div>
     </>
   )

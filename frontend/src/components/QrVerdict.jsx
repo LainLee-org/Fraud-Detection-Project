@@ -8,7 +8,7 @@ const LOOK = {
 export default function QrVerdict({ check }) {
   const [title, box, tone] = LOOK[check.level]
   return (
-    <div role="alert" className={`mb-4 rounded-md border p-3 text-sm ${box}`}>
+    <div role="alert" className={`mb-4 rounded-md border p-3 text-sm ${box} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
       <p className={`font-semibold ${tone}`}>{title}</p>
       {check.reasons.length > 0 && (
         <ul className="mt-1 list-disc pl-5">

@@ -5,6 +5,7 @@ import PageHeader from '../components/PageHeader'
 import TransferPayment from '../components/TransferPayment'
 import QrInput from '../components/QrInput'
 import QrVerdict from '../components/QrVerdict'
+import Steps from '../components/Steps'
 import { Card, ErrorNote } from '../components/ui'
 import { dzd } from '../components/format'
 import useApi from '../hooks/useApi'
@@ -127,6 +128,7 @@ export default function NewPayment() {
         <button type="button" className={BUTTON} disabled={busy} onClick={unregistered}>Unregistered account</button>
       </div>
       <ErrorNote message={error} />
+      <Steps check={current?.check} results={results} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Scan to pay">
@@ -254,7 +256,10 @@ export default function NewPayment() {
           </details>
         </Card>
 
-        <Decisions results={results} />
+        <Decisions
+          results={results}
+          onPaid={(paid) => setResults((all) => all.map((r) => (r.transaction_id === paid.transaction_id ? paid : r)))}
+        />
       </div>
     </>
   )

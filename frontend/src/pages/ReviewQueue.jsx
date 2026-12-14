@@ -31,14 +31,14 @@ function Case({ item, analyst, onDone }) {
   }
 
   return (
-    <Card>
-      <p className="mb-3 text-xs text-muted">
+    <Card className="animate-rise">
+      <PaymentResult payment={item} />
+      <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         <span className="font-mono">{item.transaction_id}</span> · {time(item.timestamp)} · customer{' '}
         {item.payer_id} · <b>{methodName(item.method)}</b> ·{' '}
         {item.method === 'transfer' ? `to ${item.recipient_name}` : `merchant ${item.merchant_id}`} · account{' '}
         <span className="font-mono">{item.beneficiary_id}</span> · {item.city}
       </p>
-      <PaymentResult payment={item} />
       <ErrorNote message={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         <input
