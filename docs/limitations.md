@@ -25,7 +25,10 @@ This is a 48-hour prototype. It must not be used on real payments.
 
 ## Application
 
-- No QR image scanning or decoding, and QR signatures are not checked.
+- QR codes use our own demo format, not an official Algerian or banking standard. They are not
+  signed, so only the registry check catches a swapped account.
+- Taking a picture needs a camera and browser permission, and works on `localhost` or HTTPS only.
+  A blurred or distant picture may not be read.
 - No login. Analyst names are typed in and not verified.
 - An analyst can clear a blocked payment, but that does not send it or reverse the block, and the
   customer has no screen to ask for a check.

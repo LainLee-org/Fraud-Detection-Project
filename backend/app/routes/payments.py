@@ -48,6 +48,15 @@ def evaluation():
     return jsonify(_service().evaluation())
 
 
+@bp.post("/qr/decode")
+def decode_qr():
+    """Read the image in memory; it is not saved."""
+    image = request.files.get("image")
+    if image is None:
+        raise risk.PaymentError("Attach a picture in the 'image' field.")
+    return jsonify(_service().read_qr(image.filename or "", image.read()))
+
+
 @bp.get("/reviews")
 def queue():
     return jsonify(risk.review_queue())

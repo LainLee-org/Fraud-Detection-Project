@@ -1,9 +1,15 @@
 """End to end: submit payments, review a case, read the log and summary."""
+import io
+
+import cv2
+import numpy as np
 import pytest
 
 from app import create_app
+from app.qr_security.qr import make_payload
 from config import TestConfig
 from scripts.generate_data import generate_dataset, write_transactions_csv
+from scripts.make_qr_samples import qr_image
 from scripts.registry_data import generate_registry, write_registry_csvs
 from scripts.train_model import train
 
@@ -103,3 +109,47 @@ def test_blocked_payment_is_listed_and_can_be_cleared(client):
     assert done.json["status"] == "CLEARED_LEGITIMATE" and done.json["decision"] == "BLOCK"
     assert client.get("/api/reviews").json == []
     assert client.get("/api/summary").json["analyst_cleared_legitimate"] == 1
+
+
+def png(image):
+    return cv2.imencode(".png", image)[1].tobytes()
+
+
+def upload(client, content, name="code.png"):
+    return client.post("/api/qr/decode", data={"image": (io.BytesIO(content), name)},
+                       content_type="multipart/form-data")
+
+
+def test_qr_image_fills_the_payment(client):
+    text = make_payload("M0001", "SYN-ALG-8000-01", 2500)
+    response = upload(client, png(qr_image(text)))
+    assert response.status_code == 200
+    assert response.json == {"merchant_id": "M0001", "beneficiary_id": "SYN-ALG-8000-01",
+                             "amount_dzd": 2500}
+
+
+def test_qr_is_found_in_a_large_rotated_photo(client):
+    photo = np.full((2400, 3200), 180, np.uint8)
+    code = cv2.resize(qr_image(make_payload("M0001", "SYN-ALG-0001-01")), (900, 900),
+                      interpolation=cv2.INTER_NEAREST)
+    photo[700:1600, 1100:2000] = code
+    turn = cv2.getRotationMatrix2D((1600, 1200), 12, 1)
+    photo = cv2.warpAffine(photo, turn, (3200, 2400), borderValue=180)
+    assert upload(client, png(photo)).json["beneficiary_id"] == "SYN-ALG-0001-01"
+
+
+@pytest.mark.parametrize("content, name, message", [
+    (png(np.full((200, 200), 255, np.uint8)), "blank.png", "No QR code"),
+    (b"not an image", "code.png", "not a readable image"),
+    (b"anything", "code.exe", "Use an image file"),
+    (png(qr_image("https://example.com")), "link.png", "not a Sentinel demo"),
+    (png(qr_image(make_payload("M9999", "SYN-ALG-0001-01"))), "m.png", "not in the registry"),
+    (png(qr_image(make_payload("M0001", "SYN-ALG-0001-01", -5))), "a.png", "amount"),
+])
+def test_bad_qr_uploads_are_rejected(client, content, name, message):
+    response = upload(client, content, name)
+    assert response.status_code == 400 and message in response.json["message"]
+
+
+def test_qr_upload_without_a_file(client):
+    assert client.post("/api/qr/decode").status_code == 400

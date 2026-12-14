@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
+import QrInput from '../components/QrInput'
 import { Card, ErrorNote, PaymentResult } from '../components/ui'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
@@ -33,7 +34,7 @@ export default function NewPayment() {
   const header = (
     <PageHeader
       title="New Payment"
-      subtitle="Simulate a QR payment and see the decision. No QR image is scanned and no money moves."
+      subtitle="Scan a demo QR code or fill in the form, then check the payment. No money moves."
     />
   )
   if (!options) {
@@ -89,6 +90,12 @@ export default function NewPayment() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Payment">
+          <QrInput onRead={(fields) => {
+            setResults([])
+            setError('')
+            setEdited((current) => ({ ...(current ?? form), ...fields }))
+          }}
+          />
           <form
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {

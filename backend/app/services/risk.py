@@ -10,6 +10,7 @@ from datetime import datetime
 
 import joblib
 
+from config import Config
 from scripts import seed_db
 from scripts.registry_data import CITIES
 
@@ -17,10 +18,12 @@ from .. import db
 from ..fraud_detection.engine import Detector
 from ..fraud_detection.features import FeatureBuilder
 from ..fraud_detection.rules import APPROVE, BLOCK, REVIEW, Registry
+from ..qr_security import qr
 from ..models import Decision, Review, Transaction
 
 CITY_COORDS = {name: (lat, lon) for name, lat, lon, _ in CITIES}
 MAX_AMOUNT_DZD = 5_000_000
+ALLOWED_IMAGE_EXTENSIONS = Config.ALLOWED_IMAGE_EXTENSIONS
 
 STATUS_FOR_DECISION = {APPROVE: "APPROVED", REVIEW: "HELD_FOR_REVIEW", BLOCK: "BLOCKED"}
 STATUS_FOR_VERDICT = {
@@ -92,6 +95,19 @@ class RiskService:
                            "accounts": accounts.get(k, [])} for k, m in self.merchants.items()],
             "cities": sorted(CITY_COORDS),
         }
+
+    def read_qr(self, filename, image_bytes):
+        """Turn an uploaded or photographed QR code into payment form fields."""
+        if filename.rsplit(".", 1)[-1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
+            raise PaymentError(
+                f"Use an image file: {', '.join(sorted(ALLOWED_IMAGE_EXTENSIONS))}.")
+        try:
+            payment = qr.parse_payload(qr.read_text(image_bytes), MAX_AMOUNT_DZD)
+        except qr.QrError as error:
+            raise PaymentError(str(error)) from None
+        if payment["merchant_id"] not in self.merchants:
+            raise PaymentError("The QR code names a merchant that is not in the registry.")
+        return payment
 
     def evaluation(self):
         if self.test_results is None or self.curve is None:

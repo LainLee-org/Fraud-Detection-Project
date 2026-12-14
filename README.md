@@ -5,7 +5,13 @@ Hackathon. Each **simulated** payment gets one of three decisions, **approve, re
 reasons. An analyst works the review queue and records what each case really was.
 
 > **Everything here is synthetic.** Merchants, customers, accounts and payments are invented. No real
-> money moves and no QR image is scanned. See [limitations](docs/limitations.md).
+> money moves, and the QR codes use our own demo format. See [limitations](docs/limitations.md).
+
+## QR codes
+
+On **New Payment**, upload a QR image or take a picture with the camera to fill the form. Two sample
+codes are in [docs/qr_samples](docs/qr_samples/): a genuine shop code and a fake sticker that pays
+someone else. Recreate them with `python scripts/make_qr_samples.py` in `backend/`.
 
 ## How it decides
 
@@ -82,6 +88,7 @@ To start again with no payments, stop the backend and delete `backend/instance/s
 | `GET /api/log` | Every system decision and analyst action |
 | `GET /api/summary` | Counts; system flags and analyst-confirmed fraud are separate |
 | `GET /api/options` | Choices for the payment form |
+| `POST /api/qr/decode` | Read a QR image (form field `image`, up to 5 MB, not saved) |
 | `GET /api/evaluation` | Saved test results |
 
 ```bash
@@ -114,6 +121,7 @@ need it, and **it clears saved payments and decisions**.
 ```
 backend/
   app/fraud_detection/   features, rules, decision engine
+  app/qr_security/       QR image reading
   app/services/          live assessment, analyst decisions, log
   app/routes/            REST endpoints
   app/models/            database tables

@@ -31,7 +31,12 @@ Click **Burst from a new device**. Expected: four payments, **BLOCK**.
 
 ## 4. The swapped QR (30 seconds)
 
-Click **Unregistered account**. Expected: **REVIEW**.
+Choose customer **Nadia Hammoudi (P0002)**. Then either click **Upload QR image** and pick
+`docs/qr_samples/fake_sticker.png`, or show that picture on a phone and use **Use camera** →
+**Take picture**. The receiving account changes to `SYN-ALG-8000-01`. Click **Check payment**.
+Expected: **REVIEW**.
+
+If the camera or upload fails, click **Unregistered account** instead.
 
 > "Someone has put their own account behind a shop's QR code. The model alone can miss this, because
 > the behaviour looks normal. The registry rule catches it. That is why we use both."
@@ -67,4 +72,4 @@ dots are our review and block thresholds."
 | Why these two thresholds? | They are our assumptions: the model flags at most 2% of honest payments, and blocks at 90% precision or better, both measured on validation. A bank would set them from its own costs. |
 | Missed fraud or false alarms? | On validation, the model alone caught 56% of fraud when flagging 0.5% of honest payments, and 74% when flagging 10%. |
 | What about a customer with a new phone? | They may be blocked, especially for a small amount. It is our biggest known weakness. An analyst can clear them, but the payment has to be made again. |
-| Do you scan real QR codes? | No. The form supplies what a QR code and the phone would send. |
+| Do you scan real QR codes? | We read QR images from a file or the camera, in our own demo format. It is not an official banking format, and we do not check signatures. |
