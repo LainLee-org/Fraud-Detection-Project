@@ -1,0 +1,13 @@
+beneficiary_id,reason,status,flagged_at
+SYN-ALG-9001-01,Account linked to QR-replacement posts on social media,blacklisted,2026-09-03
+SYN-ALG-9002-01,Destination flagged by shopkeepers after a beneficiary-swap attempt,blacklisted,2026-09-19
+SYN-ALG-9003-01,Beneficiary promoted through fake QR stickers at market stalls,blacklisted,2026-09-30
+SYN-ALG-9004-01,Destination flagged by shopkeepers after a beneficiary-swap attempt,blacklisted,2026-09-18
+SYN-ALG-9005-01,Beneficiary promoted through fake QR stickers at market stalls,blacklisted,2026-10-05
+SYN-ALG-9006-01,Account linked to QR-replacement posts on social media,blacklisted,2026-08-17
+SYN-ALG-9007-01,Reported mule destination receiving transfers from many strangers,blacklisted,2026-08-26
+SYN-ALG-9008-01,Account linked to QR-replacement posts on social media,blacklisted,2026-09-25
+SYN-ALG-9009-01,Destination flagged by shopkeepers after a beneficiary-swap attempt,blacklisted,2026-08-31
+SYN-ALG-9010-01,Destination flagged by shopkeepers after a beneficiary-swap attempt,blacklisted,2026-08-31
+SYN-ALG-9011-01,Beneficiary promoted through fake QR stickers at market stalls,blacklisted,2026-09-28
+SYN-ALG-9012-01,Beneficiary promoted through fake QR stickers at market stalls,blacklisted,2026-08-22
