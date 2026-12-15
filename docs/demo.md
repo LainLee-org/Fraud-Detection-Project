@@ -107,6 +107,16 @@ In the analyst window click **Legitimate**. Within a few seconds the customer wi
 **Cleared by the bank** with a **Pay** button. Keep the customer window open: leaving the page loses
 the result, and the payment is then paid from Transactions.
 
+## Report, confirm, block, protect (optional, two windows)
+
+On a fresh database, choose **Account transfer** and click **Usual transfer**, then **Pay**. Click
+**Report this payment** and send it. In the analyst window, tick **also block account** and click
+**Confirmed fraud**. Back in the customer window, click **Usual transfer** again: it is now
+**Blocked**.
+
+> "Some scams look normal when they happen. One customer's report, checked by a person, protects
+> the next one. It does not recover the first customer's money."
+
 ## Likely questions
 
 | Question | Answer |

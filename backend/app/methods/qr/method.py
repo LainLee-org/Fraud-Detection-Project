@@ -25,6 +25,9 @@ class QrMethod:
         # (payer, merchant, account) -> time of a scan that showed Danger. In memory only.
         self._failed_scans = {}
 
+    def block(self, account_id):
+        self.registry.block(account_id)
+
     def options(self):
         """Who can be paid, for the payment form."""
         accounts = {}

@@ -43,6 +43,11 @@ def pay(transaction_id):
     return jsonify(_service().pay(transaction_id, request.get_json(silent=True)))
 
 
+@bp.post("/payments/<transaction_id>/report")
+def report(transaction_id):
+    return jsonify(_service().report(transaction_id, request.get_json(silent=True)))
+
+
 @bp.get("/options")
 def options():
     return jsonify(_service().options())

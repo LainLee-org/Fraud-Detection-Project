@@ -43,6 +43,12 @@ rules, for account takeover and mule accounts. Then the same review queue and se
 apply. Test results: [docs/evaluation_transfer.md](docs/evaluation_transfer.md). Without the
 transfer data and model (see Setup), QR still works.
 
+## Customer reports
+
+After paying, the customer can **Report this payment**. It returns to the analyst queue. If the
+analyst confirms fraud, they can also block the receiving account, so later payments to it are
+refused. A report alone blocks nothing.
+
 ## Documents
 
 - [Demo script](docs/demo.md)
@@ -108,6 +114,7 @@ To start again with no payments, stop the backend and delete `backend/instance/s
 | `GET /api/health` | Is the server up |
 | `POST /api/payments` | Assess a payment |
 | `GET /api/payments` | Payments checked so far |
+| `POST /api/payments/<transaction_id>/report` | Customer reports a payment that was sent |
 | `POST /api/transfer/check` | Check a transfer recipient before sending |
 | `POST /api/payments/<transaction_id>/pay` | Send an approved payment once (simulated) and check the right amount arrived |
 | `GET /api/reviews` | Cases waiting for an analyst, and blocked payments to check |

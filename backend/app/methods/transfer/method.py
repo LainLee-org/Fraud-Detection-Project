@@ -39,6 +39,9 @@ class TransferMethod:
         self.directory = Directory(self._accounts, seed_db._blacklist_rows(dataset_dir))
         self.rules = partial(apply_rules, directory=self.directory)
 
+    def block(self, account_id):
+        self.directory.block(account_id)
+
     def options(self):
         """Demo choices for the form: the accounts and each customer's usual recipients."""
         paid, amounts = defaultdict(Counter), defaultdict(list)

@@ -13,6 +13,7 @@ const VERDICTS = [
 
 function Case({ item, analyst, onDone }) {
   const [note, setNote] = useState('')
+  const [block, setBlock] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -20,7 +21,12 @@ function Case({ item, analyst, onDone }) {
     setBusy(true)
     setError('')
     try {
-      await recordReview(item.transaction_id, { analyst_id: analyst, verdict, note })
+      await recordReview(item.transaction_id, {
+        analyst_id: analyst,
+        verdict,
+        note,
+        block_account: block && verdict === 'CONFIRMED_FRAUD',
+      })
       setNote('')
       await onDone()
     } catch (e) {
@@ -33,6 +39,11 @@ function Case({ item, analyst, onDone }) {
   return (
     <Card className="animate-rise">
       <PaymentResult payment={item} />
+      {item.report && (
+        <p className="mt-3 rounded-md bg-warn-soft px-3 py-2 text-sm">
+          <b>Customer says:</b> {item.report.reason}.
+        </p>
+      )}
       <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         <span className="font-mono">{item.transaction_id}</span> · {time(item.timestamp)} · customer{' '}
         {item.payer_id} · <b>{methodName(item.method)}</b> ·{' '}
@@ -40,6 +51,17 @@ function Case({ item, analyst, onDone }) {
         <span className="font-mono">{item.beneficiary_id}</span> · {item.city}
       </p>
       <ErrorNote message={error} />
+      {item.account_blocked ? (
+        <p className="mt-3 text-sm text-danger">The receiving account is already blocked.</p>
+      ) : (
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={block} onChange={(e) => setBlock(e.target.checked)} />
+          <span>
+            If fraud: also block account <span className="font-mono">{item.beneficiary_id}</span> for
+            everyone. Do not tick this if the recipient is innocent.
+          </span>
+        </label>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         <input
           className="min-w-48 flex-1 rounded-md border border-line px-3 py-2 text-sm"

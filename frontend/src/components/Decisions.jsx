@@ -1,15 +1,23 @@
 import { useEffect } from 'react'
 import { getPayments } from '../services/api'
+import ReportPayment from './ReportPayment'
 import SecurePayment from './SecurePayment'
 import { Card, PaymentResult } from './ui'
 
 // Statuses an analyst can still change.
-const WAITING = ['HELD_FOR_REVIEW', 'ESCALATED']
+const WAITING = ['HELD_FOR_REVIEW', 'ESCALATED', 'REPORTED']
 const NOTES = {
   HELD_FOR_REVIEW: 'Waiting for the bank to check it. This screen updates by itself.',
   ESCALATED: 'A senior analyst is checking it. Nothing has been paid.',
   CLEARED_LEGITIMATE: 'The bank checked this payment and cleared it. You can pay now.',
   CONFIRMED_FRAUD: 'The bank confirmed this was fraud. Nothing was paid.',
+}
+// After a report the money has already moved, so the wording differs.
+const REPORT_NOTES = {
+  REPORTED: 'Report sent. The bank is checking it; this screen updates by itself.',
+  ESCALATED: 'A senior analyst is checking your report.',
+  CLEARED_LEGITIMATE: 'The bank checked your report and found the payment legitimate.',
+  CONFIRMED_FRAUD: 'The bank confirmed fraud. This app cannot return the money: contact your bank.',
 }
 
 /** The decisions for the payments just sent, each with its secure pay step. */
@@ -44,13 +52,21 @@ export default function Decisions({ results, onUpdate }) {
             style={{ animationDelay: `${i * 300}ms` }}
           >
             <PaymentResult payment={r} />
-            {/* Once paid, the matched or mismatch result says it all. */}
-            {r.decision === 'REVIEW' && (!r.payment || r.payment.status === 'READY') && (
+            {/* Once paid, the matched or mismatch result says it all, unless it was reported. */}
+            {!r.report && r.decision === 'REVIEW' && (!r.payment || r.payment.status === 'READY') && (
               <p key={r.status} className="animate-rise mt-2 text-sm font-medium" role="status">
                 {NOTES[r.status]}
               </p>
             )}
             <SecurePayment payment={r} onPaid={onUpdate} />
+            {r.report && (
+              <p key={r.status} className="animate-rise mt-2 text-sm font-medium" role="status">
+                {REPORT_NOTES[r.status]}
+              </p>
+            )}
+            {!r.report && ['MATCHED', 'MISMATCH'].includes(r.payment?.status) && (
+              <ReportPayment payment={r} onUpdate={onUpdate} />
+            )}
           </div>
         ))
       )}

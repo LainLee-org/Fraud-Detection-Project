@@ -39,6 +39,13 @@ This is a 48-hour prototype. It must not be used on real payments.
 - QR and transfer histories are separate, so a device known from QR payments is not yet known
   for transfers.
 
+## Customer reports
+
+- Reporting does not recover money, and only helps after someone has been harmed.
+- A scammer can move to another account. Reports do not retrain the model.
+- There is no login, so anyone can report or block in another person's name.
+- A wrongly blocked account can only be unblocked by resetting the demo database.
+
 ## Application
 
 - The QR screen only pays what was scanned, but the server does not require a scan: a request sent

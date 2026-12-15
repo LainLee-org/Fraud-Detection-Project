@@ -22,7 +22,8 @@ from ..core.inputs import text as _text
 from ..core.rules import APPROVE, BLOCK, REVIEW
 from ..methods.qr.method import QrMethod
 from ..methods.transfer.method import TransferMethod
-from ..models import Decision, PaymentEvent, PaymentLock, Review, Transaction
+from ..models import (BlockedAccount, Decision, FraudReport, PaymentEvent, PaymentLock,
+                      Review, Transaction)
 from ..payment_security import lock as payment_lock
 from ..payment_security import processor
 from ..payment_security.reconcile import reconcile
@@ -35,7 +36,13 @@ STATUS_FOR_VERDICT = {
     "LEGITIMATE": "CLEARED_LEGITIMATE",
     "ESCALATED": "ESCALATED",
 }
-OPEN_STATUSES = ("HELD_FOR_REVIEW", "ESCALATED")
+# REPORTED: a customer says something is wrong with a payment that had gone through.
+OPEN_STATUSES = ("HELD_FOR_REVIEW", "ESCALATED", "REPORTED")
+REPORT_REASONS = {
+    "wrong_recipient": "The money went to the wrong shop or person",
+    "not_me": "I did not make this payment",
+    "not_received": "What I paid for never arrived",
+}
 FINAL_STATUSES = ("CONFIRMED_FRAUD", "CLEARED_LEGITIMATE")
 
 
@@ -69,6 +76,12 @@ class RiskService:
         except FileNotFoundError:
             pass
         self.qr = self.channels["qr"].method
+        for blocked in BlockedAccount.query.all():
+            self._block(blocked.account_id)
+
+    def _block(self, account_id):
+        for channel in self.channels.values():
+            channel.method.block(account_id)
 
     def _channel(self, method, model_path, history, live, review_at=None, block_at=None):
         bundle = joblib.load(model_path)
@@ -213,11 +226,16 @@ class RiskService:
         if verdict not in STATUS_FOR_VERDICT:
             raise PaymentError(f"'verdict' must be one of: {', '.join(STATUS_FOR_VERDICT)}.")
         note = _text(data, "note", 500, required=False)
+        block = data.get("block_account", False)
+        if not isinstance(block, bool):
+            raise PaymentError("'block_account' must be true or false.")
+        if block and verdict != "CONFIRMED_FRAUD":
+            raise PaymentError("An account can only be blocked when fraud is confirmed.")
         with self._lock:
             decision = Decision.query.filter_by(transaction_id=transaction_id).first()
             if decision is None:
                 raise PaymentError("No decision for this transaction.", 404)
-            if decision.decision == APPROVE:
+            if decision.decision == APPROVE and not db.session.get(FraudReport, transaction_id):
                 raise PaymentError("This payment was not flagged.", 409)
             if decision.status in FINAL_STATUSES:
                 raise PaymentError("This case is already closed.", 409)
@@ -225,8 +243,40 @@ class RiskService:
                                   verdict=verdict, note=note, created_at=datetime.now()))
             decision.status = STATUS_FOR_VERDICT[verdict]
             # A held payment the analyst clears may now be paid. A blocked one never is.
-            if verdict == "LEGITIMATE" and decision.decision == REVIEW:
+            if (verdict == "LEGITIMATE" and decision.decision == REVIEW
+                    and not db.session.get(PaymentLock, transaction_id)):
                 self._lock_payment(decision.transaction)
+            account = decision.transaction.beneficiary_id
+            if block and not db.session.get(BlockedAccount, account):
+                db.session.add(BlockedAccount(
+                    account_id=account, transaction_id=transaction_id, analyst_id=analyst,
+                    created_at=datetime.now()))
+            db.session.commit()
+            if block:
+                self._block(account)
+            return serialise(decision)
+
+    def report(self, transaction_id, data):
+        """A customer reports a payment that was sent. An analyst then decides."""
+        if not isinstance(data, dict):
+            raise PaymentError("Send a JSON object.")
+        payer = _text(data, "payer_id", 20)
+        reason = _text(data, "reason", 30)
+        if reason not in REPORT_REASONS:
+            raise PaymentError(f"'reason' must be one of: {', '.join(REPORT_REASONS)}.")
+        note = _text(data, "note", 500, required=False)
+        with self._lock:
+            decision = Decision.query.filter_by(transaction_id=transaction_id).first()
+            if decision is None or decision.transaction.payer_id != payer:
+                raise PaymentError("No such payment for this customer.", 404)
+            locked = db.session.get(PaymentLock, transaction_id)
+            if locked is None or locked.processed_at is None:
+                raise PaymentError("Only a payment that was sent can be reported.", 409)
+            if db.session.get(FraudReport, transaction_id):
+                raise PaymentError("This payment was already reported.", 409)
+            db.session.add(FraudReport(transaction_id=transaction_id, reason=reason, note=note,
+                                       created_at=datetime.now()))
+            decision.status = "REPORTED"
             db.session.commit()
             return serialise(decision)
 
@@ -260,6 +310,8 @@ class RiskService:
             if locked is None:
                 raise PaymentError("This payment is not approved, so it cannot be paid.", 409)
             reason = payment_lock.refusal(self._secret_key, locked, request)
+            if not reason and db.session.get(BlockedAccount, locked.recipient_id):
+                reason = "The receiving account was blocked after approval. Nothing was paid."
             if reason:
                 _record(transaction_id, "PAYMENT_REJECTED", reason)
                 db.session.commit()
@@ -289,6 +341,11 @@ def _payment_state(locked):
             "received_dzd": locked.received_dzd}
 
 
+def _report_of(transaction_id):
+    report = db.session.get(FraudReport, transaction_id)
+    return report and {"reason": REPORT_REASONS[report.reason], "note": report.note}
+
+
 def serialise(decision):
     t = decision.transaction
     return {
@@ -307,6 +364,8 @@ def serialise(decision):
         "city": t.city,
         "timestamp": t.timestamp.isoformat(),
         "decided_at": decision.created_at.isoformat(timespec="seconds"),
+        "report": _report_of(t.transaction_id),
+        "account_blocked": db.session.get(BlockedAccount, t.beneficiary_id) is not None,
         "payment": _payment_state(db.session.get(PaymentLock, t.transaction_id)),
     }
 
@@ -337,6 +396,15 @@ def decision_log():
         "time": p.created_at, "actor": "payment security", "action": p.action,
         "transaction_id": p.transaction_id, "note": p.note,
     } for p in PaymentEvent.query.order_by(PaymentEvent.event_id).all()]
+    events += [{
+        "time": r.created_at, "actor": "customer", "action": "REPORTED",
+        "transaction_id": r.transaction_id,
+        "note": ". ".join(filter(None, (REPORT_REASONS[r.reason], r.note))),
+    } for r in FraudReport.query.all()]
+    events += [{
+        "time": b.created_at, "actor": b.analyst_id, "action": "ACCOUNT_BLOCKED",
+        "transaction_id": b.transaction_id, "note": b.account_id,
+    } for b in BlockedAccount.query.all()]
     events.sort(key=lambda e: e["time"])
     return [{**e, "time": e["time"].isoformat(timespec="seconds")} for e in events]
 
@@ -352,7 +420,7 @@ def summary():
                       for m in ("qr", "transfer")},
         "decisions": by_decision,
         "flagged_by_system": by_decision[REVIEW] + by_decision[BLOCK],
-        "awaiting_review": by_status("HELD_FOR_REVIEW"),
+        "awaiting_review": by_status("HELD_FOR_REVIEW") + by_status("REPORTED"),
         "analyst_confirmed_fraud": by_status("CONFIRMED_FRAUD"),
         "analyst_cleared_legitimate": by_status("CLEARED_LEGITIMATE"),
         "analyst_escalated": by_status("ESCALATED"),

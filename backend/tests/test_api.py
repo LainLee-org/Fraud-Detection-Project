@@ -277,3 +277,74 @@ def test_bad_pay_requests(client):
     assert pay(client, payment, simulate="steal").status_code == 400
     assert client.post("/api/payments/nope/pay", json={
         "payer_id": "P0001", "recipient_id": "x", "amount_dzd": 1}).status_code == 404
+
+
+def paid(client, **changes):
+    payment = approved(client) if not changes else client.post(
+        "/api/payments", json=body(**changes)).json
+    return pay(client, payment).json
+
+
+def report(client, payment, **changes):
+    return client.post(f"/api/payments/{payment['transaction_id']}/report", json={
+        "payer_id": payment["payer_id"], "reason": "not_received", **changes})
+
+
+def verdict(client, payment, **fields):
+    return client.post(f"/api/reviews/{payment['transaction_id']}",
+                       json={"analyst_id": "demo", "verdict": "CONFIRMED_FRAUD", **fields})
+
+
+def test_report_opens_a_case_and_blocking_protects_the_next_customer(client):
+    payment = paid(client)
+    reported = report(client, payment)
+    assert reported.json["status"] == "REPORTED" and reported.json["report"]["reason"]
+    assert [c["transaction_id"] for c in client.get("/api/reviews").json] == [payment["transaction_id"]]
+    assert client.get("/api/summary").json["flagged_by_system"] == 0  # the customer flagged it
+
+    done = verdict(client, payment, block_account=True).json
+    assert done["status"] == "CONFIRMED_FRAUD" and done["account_blocked"]
+    later = client.post("/api/payments", json=body(
+        device_id="D-0001", amount_dzd=2500, timestamp="2026-12-20T18:00:00")).json
+    assert later["decision"] == "BLOCK" and any("blacklist" in r for r in later["reasons"])
+    assert actions(client, payment)[-3:] == ["REPORTED", "CONFIRMED_FRAUD", "ACCOUNT_BLOCKED"]
+    # The block survives a restart of the service.
+    client.application.extensions.pop("risk")
+    again = client.post("/api/payments", json=body(timestamp="2026-12-20T19:00:00")).json
+    assert again["decision"] == "BLOCK"
+
+
+def test_confirming_fraud_does_not_block_unless_the_analyst_says_so(client):
+    payment = paid(client)
+    report(client, payment)
+    assert not verdict(client, payment).json["account_blocked"]
+
+
+def test_approval_to_a_blocked_account_can_no_longer_be_paid(client):
+    first = paid(client)
+    waiting = client.post("/api/payments", json=body(
+        device_id="D-0001", amount_dzd=2500, timestamp="2026-12-20T18:00:00")).json
+    assert waiting["payment"]["status"] == "READY"
+    report(client, first)
+    verdict(client, first, block_account=True)
+    response = pay(client, waiting)
+    assert response.status_code == 409 and "blocked" in response.json["message"]
+
+
+def test_reported_payment_can_be_cleared(client):
+    payment = paid(client)
+    report(client, payment)
+    done = verdict(client, payment, verdict="LEGITIMATE").json
+    assert done["status"] == "CLEARED_LEGITIMATE" and done["payment"]["status"] == "MATCHED"
+
+
+def test_report_rules(client):
+    unpaid = approved(client)
+    assert report(client, unpaid).status_code == 409
+    pay(client, unpaid)
+    assert report(client, unpaid, payer_id="P0002").status_code == 404
+    assert report(client, unpaid, reason="other").status_code == 400
+    assert report(client, unpaid).status_code == 200
+    assert report(client, unpaid).status_code == 409
+    assert verdict(client, unpaid, verdict="LEGITIMATE", block_account=True).status_code == 400
+    assert verdict(client, unpaid, block_account="yes").status_code == 400

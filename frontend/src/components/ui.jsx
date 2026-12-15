@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, Clock } from 'lucide-react'
+import { Ban, CircleCheck, Clock, Flag } from 'lucide-react'
 import { dzd, words } from './format'
 
 const LOOK = {
@@ -58,10 +58,19 @@ const DECIDED = {
   CONFIRMED_FRAUD: ['Refused: fraud', Ban, 'border-danger bg-danger-soft', 'text-danger'],
 }
 
+const AFTER_REPORT = {
+  REPORTED: ['Reported by customer', Flag, 'border-warn bg-warn-soft', 'text-warn'],
+  ESCALATED: ['Reported: escalated', Flag, 'border-warn bg-warn-soft', 'text-warn'],
+  CLEARED_LEGITIMATE: ['Checked: legitimate', CircleCheck, 'border-safe bg-safe-soft', 'text-safe'],
+  CONFIRMED_FRAUD: ['Confirmed fraud', Ban, 'border-danger bg-danger-soft', 'text-danger'],
+}
+
 /** The decision, large enough to read from the back of a room, then the reasons. */
 export function PaymentResult({ payment }) {
   const [title, Icon, box, tone] =
-    (payment.decision === 'REVIEW' && DECIDED[payment.status]) || BANNER[payment.decision]
+    (payment.report && AFTER_REPORT[payment.status]) ||
+    (payment.decision === 'REVIEW' && DECIDED[payment.status]) ||
+    BANNER[payment.decision]
   return (
     <div>
       {/* A new key replays the animation when the analyst's answer arrives. */}

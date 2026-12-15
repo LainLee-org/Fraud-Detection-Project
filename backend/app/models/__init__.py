@@ -5,6 +5,7 @@ Importing this package registers every table with SQLAlchemy, which is what
 """
 from .merchant import Beneficiary, BlacklistedDestination, Merchant
 from .payment import PaymentEvent, PaymentLock
+from .report import BlockedAccount, FraudReport
 from .payer import Device, Payer
 from .transaction import (
     Alert,
@@ -27,4 +28,6 @@ __all__ = [
     "Review",
     "PaymentLock",
     "PaymentEvent",
+    "FraudReport",
+    "BlockedAccount",
 ]

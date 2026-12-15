@@ -27,8 +27,10 @@ from app.models import (  # noqa: E402
     Alert,
     Beneficiary,
     BlacklistedDestination,
+    BlockedAccount,
     Decision,
     Device,
+    FraudReport,
     Merchant,
     Payer,
     PaymentEvent,
@@ -144,6 +146,8 @@ def _transaction_rows(dataset_dir):
 
 # Delete order matters because of foreign keys (children before parents).
 _CLEAR_ORDER = [
+    FraudReport,
+    BlockedAccount,
     PaymentEvent,
     PaymentLock,
     Review,

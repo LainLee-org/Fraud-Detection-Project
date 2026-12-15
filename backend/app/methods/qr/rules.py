@@ -19,6 +19,10 @@ class Registry:
             if b["status"] == "blacklisted"
         }
 
+    def block(self, account_id):
+        """An analyst blocked this account: refuse it from now on."""
+        self._blacklist[account_id] = None
+
     def is_blacklisted(self, beneficiary_id, on_date):
         flagged = self._blacklist.get(beneficiary_id, False)
         return flagged is not False and (flagged is None or flagged <= on_date)
