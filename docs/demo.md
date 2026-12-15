@@ -96,7 +96,10 @@ Click **Usual transfer** (expected: **APPROVE**), **Account takeover** (**BLOCK*
 > and model. QR is our challenge focus; transfers show the design can grow. Its results are on data
 > we invented, and it has been tested less than QR."
 
-**Wrong recipient name** (**REVIEW**) is an optional extra. Click each example once.
+**Wrong recipient name** and **Same name, wrong account** (both **REVIEW**) are optional extras.
+The second shows two accounts under the name Walid Ould Ahmed, told apart by the phone ending.
+To type it yourself: account `SYN-ALG-C9039-01`, name `Walid Ould Ahmed`, digits `2689` (held);
+with `6342` the recipient check passes. Click each example once.
 
 ## The honest customer who was held (optional, two windows)
 

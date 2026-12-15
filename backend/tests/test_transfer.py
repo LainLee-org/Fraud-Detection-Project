@@ -7,7 +7,7 @@ from app import create_app
 from app.methods.transfer.rules import name_matches
 from config import TestConfig
 from scripts.generate_data import generate_dataset, write_transactions_csv
-from scripts.generate_transfers import generate, write
+from scripts.generate_transfers import generate, phone_end, write
 from scripts.registry_data import generate_registry, write_registry_csvs
 from scripts.train_model import train
 from scripts.train_transfers import train as train_transfers
@@ -170,3 +170,20 @@ def test_old_database_is_upgraded_without_losing_payments(trained, payers, tmp_p
         "SELECT transaction_id, method, amount_dzd FROM transactions ORDER BY timestamp").fetchall()
     assert rows[0] == ("LIVE-old", "qr", 500) and rows[1][1] == "transfer"
     assert (tmp_path / "old.db.before-upgrade.db").exists()
+
+
+def test_phone_ending_tells_namesakes_apart(client, payers):
+    right, wrong = phone_end("SYN-ALG-C0002-01"), phone_end("SYN-ALG-C0003-01")
+    assert right != wrong
+    recipient_two = recipient(payers, 2)
+    check = lambda digits: client.post(
+        "/api/transfer/check", json={**recipient_two, "recipient_phone_end": digits}).json
+    assert check(right) == {"level": "verified", "reasons": []}
+    assert check(wrong)["level"] == "warning" and "phone" in check(wrong)["reasons"][0]
+    assert right not in str(check(wrong))  # the real digits are never shown
+
+    held = client.post("/api/payments", json=body(payers, recipient_phone_end=wrong)).json
+    assert held["decision"] == "REVIEW" and any("phone" in r for r in held["reasons"])
+    for bad in ("12", "abcd", 1234):
+        response = client.post("/api/payments", json=body(payers, recipient_phone_end=bad))
+        assert response.status_code == 400

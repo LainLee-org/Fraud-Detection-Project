@@ -199,7 +199,8 @@ class RiskService:
             result = channel.detector.assess(
                 tx, remember=False, extra_hits=channel.method.extra_hits(tx))
             # `is_fraud` keeps its default: a live payment has no ground truth.
-            transaction = Transaction(**tx)
+            transaction = Transaction(
+                **{k: v for k, v in tx.items() if k != "recipient_phone_end"})
             decision = Decision(
                 transaction=transaction,
                 decision=result["decision"],

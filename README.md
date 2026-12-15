@@ -38,7 +38,8 @@ paid. QR payments and account transfers both use this step.
 ## Account transfer (second payment method)
 
 On **New Payment**, choose **Account transfer**. **Check recipient** flags an unknown or blacklisted
-account, or a name that does not match the holder. The behaviour check has its own model and two
+account, or a name that does not match the holder. For a new recipient it also asks for the last
+4 digits of their phone number, to tell apart people with the same name. The behaviour check has its own model and two
 rules, for account takeover and mule accounts. Then the same review queue and secure payment step
 apply. Test results: [docs/evaluation_transfer.md](docs/evaluation_transfer.md). Without the
 transfer data and model (see Setup), QR still works.

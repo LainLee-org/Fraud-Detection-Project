@@ -12,10 +12,13 @@ const LOOK = {
   danger: ['Danger: do not send', 'border-danger bg-danger-soft', 'text-danger'],
 }
 const MULE_ACCOUNT = 'SYN-ALG-C9001-01'
+// Two invented accounts share the name Walid Ould Ahmed. The sender knows the phone ending of
+// one (SYN-ALG-C0014-01) but types the other's account number.
+const NAMESAKE = { account: 'SYN-ALG-C9039-01', intendedPhoneEnd: '2689' }
 const newDevice = () => `NEW-${Date.now().toString(36)}`
 
 export default function TransferPayment({ options }) {
-  const { accounts, contacts, usual } = options.transfer
+  const { accounts, contacts, known, usual } = options.transfer
   const holder = (id) => accounts.find((a) => a.id === id)?.name ?? ''
 
   // A customer paying their first usual recipient, their usual amount, on their own phone.
@@ -40,9 +43,16 @@ export default function TransferPayment({ options }) {
   const [busy, setBusy] = useState(false)
   const payer = options.payers.find((p) => p.id === form.payer_id)
   const set = (changes) => setForm({ ...form, ...changes })
+  // Someone this customer has never paid needs a second detail besides the name.
+  const isNew = !known[form.payer_id]?.includes(form.beneficiary_id)
+  const phoneEnd = isNew ? (form.recipient_phone_end ?? '') : ''
+  const recipientDetails = {
+    beneficiary_id: form.beneficiary_id,
+    recipient_name: form.recipient_name,
+    ...(phoneEnd && { recipient_phone_end: phoneEnd }),
+  }
   // A verdict only applies to the recipient that was checked.
-  const checked =
-    check && check.account === form.beneficiary_id && check.name === form.recipient_name
+  const checked = check && check.details === JSON.stringify(recipientDetails)
 
   async function run(action) {
     setBusy(true)
@@ -58,11 +68,8 @@ export default function TransferPayment({ options }) {
 
   const verify = () =>
     run(async () => {
-      const result = await checkRecipient({
-        beneficiary_id: form.beneficiary_id,
-        recipient_name: form.recipient_name,
-      })
-      setCheck({ ...result, account: form.beneficiary_id, name: form.recipient_name })
+      const result = await checkRecipient(recipientDetails)
+      setCheck({ ...result, details: JSON.stringify(recipientDetails) })
     })
 
   const send = (payments) =>
@@ -94,6 +101,13 @@ export default function TransferPayment({ options }) {
       recipient_name: holder(MULE_ACCOUNT),
     })))
   const wrongName = () => send([{ ...usualTransfer('P0002'), recipient_name: 'Another Person' }])
+  const namesake = () =>
+    send([{
+      ...usualTransfer('P0002'),
+      beneficiary_id: NAMESAKE.account,
+      recipient_name: holder(NAMESAKE.account),
+      recipient_phone_end: NAMESAKE.intendedPhoneEnd,
+    }])
 
   const verdict = checked ? LOOK[check.level] : null
 
@@ -105,6 +119,7 @@ export default function TransferPayment({ options }) {
         <button type="button" className={BUTTON} disabled={busy} onClick={takeover}>Account takeover</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={mule}>Mule account</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={wrongName}>Wrong recipient name</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={namesake}>Same name, wrong account</button>
       </div>
       <ErrorNote message={error} />
       <Steps check={checked ? check : null} results={results} />
@@ -115,7 +130,7 @@ export default function TransferPayment({ options }) {
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault()
-              send([form])
+              send([{ ...form, recipient_phone_end: phoneEnd || undefined }])
             }}
           >
             <label className="text-sm">
@@ -135,7 +150,7 @@ export default function TransferPayment({ options }) {
               <select
                 className={INPUT}
                 value={contacts[form.payer_id]?.includes(form.beneficiary_id) ? form.beneficiary_id : ''}
-                onChange={(e) => set({ beneficiary_id: e.target.value, recipient_name: holder(e.target.value) })}
+                onChange={(e) => set({ beneficiary_id: e.target.value, recipient_name: holder(e.target.value), recipient_phone_end: '' })}
               >
                 <option value="" disabled>Someone new</option>
                 {contacts[form.payer_id]?.map((id) => (
@@ -150,7 +165,7 @@ export default function TransferPayment({ options }) {
                 required
                 maxLength={24}
                 value={form.beneficiary_id}
-                onChange={(e) => set({ beneficiary_id: e.target.value })}
+                onChange={(e) => set({ beneficiary_id: e.target.value, recipient_phone_end: '' })}
               />
             </label>
             <label className="text-sm">
@@ -163,11 +178,28 @@ export default function TransferPayment({ options }) {
                 onChange={(e) => set({ recipient_name: e.target.value })}
               />
             </label>
+            {isNew && (
+              <label className="animate-rise text-sm sm:col-span-2">
+                New recipient: last 4 digits of their phone number
+                <input
+                  className={`${INPUT} max-w-32 font-mono`}
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]{4}"
+                  maxLength={4}
+                  value={phoneEnd}
+                  onChange={(e) => set({ recipient_phone_end: e.target.value })}
+                />
+                <span className="mt-1 block text-xs text-muted">
+                  Ask them for it. It tells apart people who have the same name.
+                </span>
+              </label>
+            )}
             <div className="sm:col-span-2">
               <button
                 type="button"
                 className={BUTTON}
-                disabled={busy || !form.beneficiary_id.trim() || !form.recipient_name.trim()}
+                disabled={busy || !form.beneficiary_id.trim() || !form.recipient_name.trim() || (isNew && phoneEnd.length !== 4)}
                 onClick={verify}
               >
                 Check recipient

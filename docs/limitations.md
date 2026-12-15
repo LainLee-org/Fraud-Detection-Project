@@ -36,6 +36,9 @@ This is a 48-hour prototype. It must not be used on real payments.
 - The first transfers to a mule account can look normal and pass or only be held.
 - Honest group collections can be flagged as a mule account.
 - The name check compares against invented accounts. A real one needs the receiving bank.
+- The phone ending separates people with the same name, so it catches mistakes, not scams: a
+  scammer can give their own digits. The screen asks for it only for new recipients, the server
+  does not require it, and attempts are not limited, so the digits could be guessed.
 - QR and transfer histories are separate, so a device known from QR payments is not yet known
   for transfers.
 

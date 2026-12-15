@@ -30,6 +30,14 @@ def read_history(dataset_dir):
                 for r in csv.DictReader(fh)]
 
 
+def read_phone_end(data):
+    """Optional: the last 4 digits of the recipient's phone number, as the sender knows them."""
+    value = text(data, "recipient_phone_end", 4, required=False)
+    if value is not None and not (len(value) == 4 and value.isascii() and value.isdigit()):
+        raise PaymentError("'recipient_phone_end' must be 4 digits.")
+    return value
+
+
 class TransferMethod:
     name = "transfer"
 
@@ -51,6 +59,7 @@ class TransferMethod:
                 amounts[row["payer_id"]].append(row["amount_dzd"])
         return {
             "accounts": [{"id": a["account_id"], "name": a["holder_name"]} for a in self._accounts],
+            "known": {k: list(v) for k, v in paid.items()},  # no need to confirm these
             "contacts": {k: [account for account, _ in v.most_common(3)] for k, v in paid.items()},
             "usual": {k: round(median(v), -2) for k, v in amounts.items()},
         }
@@ -63,6 +72,7 @@ class TransferMethod:
         return {"merchant_id": None,
                 "beneficiary_id": text(data, "beneficiary_id", 24),
                 "recipient_name": text(data, "recipient_name", 120),
+                "recipient_phone_end": read_phone_end(data),  # checked, not saved
                 "qr_destination": None,
                 "merchant_verification_status": None,
                 "merchant_category": CATEGORY}
@@ -74,4 +84,4 @@ class TransferMethod:
         if not isinstance(data, dict):
             raise PaymentError("Send a JSON object.")
         return check(text(data, "beneficiary_id", 24), text(data, "recipient_name", 120),
-                     self.directory, datetime.now().date())
+                     self.directory, datetime.now().date(), read_phone_end(data))

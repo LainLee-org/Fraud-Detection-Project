@@ -13,6 +13,7 @@ typing mistakes in names, and friends collecting money for a gift.
 """
 import argparse
 import csv
+import hashlib
 import math
 import random
 import sys
@@ -31,9 +32,14 @@ TAKEOVER_SHARE = 0.6
 MEDIAN_DZD = 6_000
 MULE_ACCOUNTS = 40
 HOURS = [1, 1, 1, 1, 1, 1, 3, 6, 8, 8, 8, 8, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 5, 2]
-ACCOUNT_FIELDS = ["account_id", "holder_name", "city", "opened_on"]
+ACCOUNT_FIELDS = ["account_id", "holder_name", "city", "opened_on", "phone_end"]
 FIELDS = ["transaction_id", "payer_id", "beneficiary_id", "recipient_name", "amount_dzd",
           "timestamp", "device_id", "city", "payer_account_age_days", "is_fraud", "fraud_type"]
+
+
+def phone_end(account_id):
+    """Invented last 4 phone digits. Taken from a hash so the transfers themselves do not change."""
+    return f"{int(hashlib.sha256(account_id.encode()).hexdigest(), 16) % 10_000:04d}"
 
 
 def build_accounts(rng, payers):
@@ -45,6 +51,8 @@ def build_accounts(rng, payers):
         accounts.append({"account_id": f"SYN-ALG-C9{i:03d}-01", "holder_name": owner["name"],
                          "city": rng.choice(CITY_NAMES),
                          "opened_on": START_DATE - timedelta(days=rng.randint(3, 40))})
+    for account in accounts:
+        account["phone_end"] = phone_end(account["account_id"])
     return accounts
 
 

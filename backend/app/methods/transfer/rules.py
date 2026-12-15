@@ -42,6 +42,11 @@ class Directory:
         flagged = self._blacklist.get(account_id, False)
         return flagged is not False and (flagged is None or flagged <= on_date)
 
+    def phone_matches(self, account_id, phone_end):
+        """True if there are no digits to compare with."""
+        known = self._accounts.get(account_id, {}).get("phone_end")
+        return not known or phone_end == known
+
     def holder(self, account_id, on_date):
         """The account holder's name, or None if there is no such account."""
         account = self._accounts.get(account_id)
@@ -50,7 +55,7 @@ class Directory:
         return account["holder_name"]
 
 
-def destination_hits(account_id, typed_name, directory, on_date):
+def destination_hits(account_id, typed_name, directory, on_date, phone_end=None):
     if directory.is_blacklisted(account_id, on_date):
         return [RuleHit("blacklisted_account", BLOCK,
                         "The receiving account is on the blacklist.")]
@@ -61,12 +66,16 @@ def destination_hits(account_id, typed_name, directory, on_date):
     if not name_matches(typed_name, holder):
         return [RuleHit("name_mismatch", REVIEW,
                         "The recipient name does not match the account holder.")]
+    # Tells two people with the same name apart.
+    if phone_end and not directory.phone_matches(account_id, phone_end):
+        return [RuleHit("phone_mismatch", REVIEW,
+                        "The phone number ending does not match the account holder.")]
     return []
 
 
 def apply_rules(tx, features, directory):
     hits = destination_hits(tx["beneficiary_id"], tx["recipient_name"], directory,
-                            tx["timestamp"].date())
+                            tx["timestamp"].date(), tx.get("recipient_phone_end"))
     if (features["new_device"] and features["first_time_beneficiary"]
             and features["log_amount_ratio"] >= _log(TAKEOVER_AMOUNT_RATIO)):
         hits.append(RuleHit(
@@ -81,10 +90,10 @@ def apply_rules(tx, features, directory):
     return hits
 
 
-def check(account_id, typed_name, directory, on_date):
+def check(account_id, typed_name, directory, on_date, phone_end=None):
     """Advice before sending. It never reveals the holder's name."""
-    hits = destination_hits(account_id, typed_name, directory, on_date)
+    hits = destination_hits(account_id, typed_name, directory, on_date, phone_end)
     level = "verified"
     if hits:
-        level = "warning" if hits[0].code == "name_mismatch" else "danger"
+        level = "warning" if hits[0].code in ("name_mismatch", "phone_mismatch") else "danger"
     return {"level": level, "reasons": [h.reason for h in hits]}
