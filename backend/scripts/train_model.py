@@ -13,7 +13,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, precision_recall_curve
 from sklearn.pipeline import make_pipeline
@@ -23,7 +23,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.engine import combine, decide  # noqa: E402
-from app.core.features import FEATURE_NAMES, FeatureBuilder  # noqa: E402
+from app.core.features import EXTENDED_FEATURE_NAMES as FEATURE_NAMES
+from app.core.features import FeatureBuilder  # noqa: E402
 from app.core.rules import APPROVE, BLOCK, REVIEW  # noqa: E402
 from app.methods.qr.rules import Registry, apply_rules  # noqa: E402
 from scripts import seed_db  # noqa: E402
@@ -42,8 +43,8 @@ def load(dataset_dir):
     return rows, registry, home_cities, devices
 
 
-def build_matrix(rows, registry, home_cities):
-    builder = FeatureBuilder(home_cities)
+def build_matrix(rows, registry, home_cities, devices=None, home_coords=None):
+    builder = FeatureBuilder(home_cities, device_owners=devices, home_coords=home_coords)
     features, hits = [], []
     for row in rows:
         f = builder.compute(row)
@@ -205,7 +206,9 @@ def write_report(path, info):
 
 def train(dataset_dir, model_dir, docs_dir):
     rows, registry, home_cities, devices = load(dataset_dir)
-    X, y, hits, features = build_matrix(rows, registry, home_cities)
+    home_coords = {p["payer_id"]: (p["latitude"], p["longitude"])
+                   for p in seed_db._payer_rows(dataset_dir)}
+    X, y, hits, features = build_matrix(rows, registry, home_cities, devices, home_coords)
     n = len(rows)
     a, b = int(n * 0.70), int(n * 0.85)
     train_s, val_s, test_s = slice(0, a), slice(a, b), slice(b, n)
@@ -213,6 +216,9 @@ def train(dataset_dir, model_dir, docs_dir):
     candidates = {
         "logistic regression": make_pipeline(
             StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000)),
+        "gradient boosting": HistGradientBoostingClassifier(
+            max_iter=500, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=60,
+            l2_regularization=2.0, class_weight="balanced", random_state=42),
         "random forest": RandomForestClassifier(
             n_estimators=150, min_samples_leaf=5, class_weight="balanced_subsample",
             random_state=42, n_jobs=-1),

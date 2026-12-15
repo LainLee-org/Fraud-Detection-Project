@@ -61,17 +61,18 @@ class Detector:
     `rules(tx, features)` belongs to the payment method and returns its rule hits.
     """
 
-    def __init__(self, model, builder, rules, review_at, block_at):
+    def __init__(self, model, builder, rules, review_at, block_at, feature_names=None):
         self.model = model
         self.builder = builder
         self.rules = rules
         self.review_at = review_at
         self.block_at = block_at
+        self.feature_names = list(feature_names or FEATURE_NAMES)
 
     def assess(self, tx, remember=True, extra_hits=()):
         features = self.builder.compute(tx)
         hits = self.rules(tx, features) + list(extra_hits)
-        row = [[features[name] for name in FEATURE_NAMES]]
+        row = [[features[name] for name in self.feature_names]]
         score = float(self.model.predict_proba(row)[0][1])
         decision = decide(hits, score, self.review_at, self.block_at, features)
 

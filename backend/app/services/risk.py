@@ -89,13 +89,17 @@ class RiskService:
         block_at = bundle["block_at"] if block_at is None else block_at
         if not 0 <= review_at <= block_at:
             raise ValueError("Thresholds must satisfy 0 <= review <= block.")
-        builder = FeatureBuilder({k: p["home_city"] for k, p in self.payers.items()})
+        builder = FeatureBuilder(
+            {k: p["home_city"] for k, p in self.payers.items()},
+            device_owners={d["device_id"]: d["payer_id"] for d in self._devices},
+            home_coords={k: (p["latitude"], p["longitude"]) for k, p in self.payers.items()})
         history = history + [self._history_row(t) for t in live if t.method == method.name]
         history.sort(key=lambda r: r["timestamp"])
         for row in history:
             builder.add(row)
         return Channel(
-            method, Detector(bundle["model"], builder, method.rules, review_at, block_at),
+            method, Detector(bundle["model"], builder, method.rules, review_at, block_at,
+                     bundle.get("features")),
             history[-1]["timestamp"] if history else datetime.min,
             bundle.get("test"), bundle.get("curve"), bundle["model_name"])
 
