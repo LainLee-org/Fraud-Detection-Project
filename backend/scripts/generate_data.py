@@ -69,6 +69,7 @@ TRANSACTION_FIELDS = [
     "merchant_verification_status",
     "merchant_category",
     "payer_account_age_days",
+    "payer_balance_dzd",
     "is_fraud",
     "fraud_type",
 ]
@@ -150,6 +151,16 @@ HOUR_WEIGHTS = [
     7, 7, 8, 8, 8, 8,  # 12-17 afternoon
     9, 9, 9, 9, 5, 2,  # 18-23 evening
 ]
+
+# Account balance simulation (see _assign_balances).
+# Fraud that empties an account hits accounts where the payment is a large share
+# of the balance. Only some rows follow the pattern, so it stays a soft signal.
+DRAIN_TYPES = {"account_takeover", "unusual_amount", "mule_fanin"}
+DRAIN_SHARE = 0.75  # of those rows
+DRAIN_FRACTION = (0.35, 0.95)  # payment as a share of the balance
+PAYDAY = 25  # day of the month the payer's income arrives
+INCOME_VS_SPEND = 1.15  # income per month, as a multiple of the payer's own monthly spend
+OPENING_MONTHS_OF_SPEND = 0.6  # opening balance, in months of the payer's spend
 
 CITY_COORDS = {name: (lat, lon) for name, lat, lon, _weight in CITIES}
 
@@ -268,6 +279,11 @@ class _Indexes:
 
 
 def _base_row(idx, payer, merchant, beneficiary_id, amount, timestamp, device_id, city, lat, lon):
+    # Campaigns that start late on the last day would spill past the window;
+    # fold them back inside it.
+    window_end = datetime.combine(START_DATE + timedelta(days=NUM_DAYS), time(0))
+    if timestamp >= window_end:
+        timestamp = window_end - (timestamp - window_end) - timedelta(seconds=1)
     return {
         "transaction_id": "",  # assigned after sorting (by date + sequence)
         "payer_id": payer["payer_id"],
@@ -286,6 +302,7 @@ def _base_row(idx, payer, merchant, beneficiary_id, amount, timestamp, device_id
         "payer_account_age_days": max(
             0, (timestamp.date() - payer["account_created_at"]).days
         ),
+        "payer_balance_dzd": 0,  # filled in by _assign_balances
         "is_fraud": False,
         "fraud_type": None,
     }
@@ -541,10 +558,59 @@ def _device_location_row(rng, idx):
     return row
 
 
+# --- Account balances ---------------------------------------------------------------
+
+
+def _assign_balances(rng, rows, payers):
+    """Fill `payer_balance_dzd`: the payer's balance just *before* each payment.
+
+    Walks the rows in time order. Each payer opens with a balance scaled to
+    their spending level, receives income on the 25th of every month, and loses
+    the amount of every payment (fraudulent ones too: the money leaves the
+    account). If a payment is larger than the balance, the payer is assumed to
+    have topped up first, so the balance is never below the amount. Uses its
+    own random stream so no other column of the dataset changes.
+    """
+    # Income is sized to each payer's own ordinary spending, so balances stay
+    # realistic: they rise towards payday and fall as the month goes on.
+    spent = {}
+    for row in rows:
+        if not row["is_fraud"]:
+            spent[row["payer_id"]] = spent.get(row["payer_id"], 0) + row["amount_dzd"]
+    monthly = {
+        p["payer_id"]: max(5_000, spent.get(p["payer_id"], 0) / NUM_DAYS * 30)
+        for p in payers
+    }
+    balance, last_seen = {}, {}
+    for row in rows:
+        payer, today = row["payer_id"], row["timestamp"].date()
+        if payer not in balance:
+            balance[payer] = rng.lognormvariate(
+                math.log(monthly[payer] * OPENING_MONTHS_OF_SPEND), 0.4
+            )
+            last_seen[payer] = today
+        # Income for every payday in (last payment, today].
+        for day in range((today - last_seen[payer]).days):
+            if (last_seen[payer] + timedelta(days=day + 1)).day == PAYDAY:
+                balance[payer] += rng.lognormvariate(
+                    math.log(monthly[payer] * INCOME_VS_SPEND), 0.15
+                )
+        last_seen[payer] = today
+        if row["fraud_type"] in DRAIN_TYPES and rng.random() < DRAIN_SHARE:
+            # The victim's account was low, so this payment takes most of it.
+            low = row["amount_dzd"] / rng.uniform(*DRAIN_FRACTION)
+            balance[payer] = min(balance[payer], low)
+        if balance[payer] < row["amount_dzd"]:
+            balance[payer] = row["amount_dzd"] * rng.uniform(1.1, 3.0)  # topped up
+        row["payer_balance_dzd"] = int(balance[payer])
+        balance[payer] -= row["amount_dzd"]
+
+
 # --- Dataset assembly -------------------------------------------------------------
 
 
-def generate_dataset(registry, seed=DEFAULT_SEED, target_transactions=TARGET_TRANSACTIONS):
+def generate_dataset(registry, seed=DEFAULT_SEED, target_transactions=TARGET_TRANSACTIONS,
+                     fraud_rate=FRAUD_RATE):
     """Return the full list of transaction dicts for `registry`.
 
     Exactly `target_transactions` rows: legitimate rows plus fraud rows on
@@ -554,7 +620,7 @@ def generate_dataset(registry, seed=DEFAULT_SEED, target_transactions=TARGET_TRA
     rng = random.Random(seed + 1)  # separate stream from registry generation
     idx = _Indexes(registry)
 
-    fraud_target = int(round(target_transactions * FRAUD_RATE))
+    fraud_target = int(round(target_transactions * fraud_rate))
     legit_target = target_transactions - fraud_target
 
     rows = [_legit_row(rng, idx) for _ in range(legit_target)]
@@ -590,6 +656,7 @@ def generate_dataset(registry, seed=DEFAULT_SEED, target_transactions=TARGET_TRA
 
     # Sort chronologically and assign ids (TXN-YYYYMMDD-000001 per day).
     rows.sort(key=lambda r: r["timestamp"])
+    _assign_balances(random.Random(seed + 2), rows, registry["payers"])
     per_day_counter = {}
     for row in rows:
         day_key = row["timestamp"].strftime("%Y%m%d")
@@ -635,6 +702,10 @@ def main(argv=None):
         help="how many transaction rows to generate (default 60000)",
     )
     parser.add_argument(
+        "--fraud-rate", type=float, default=FRAUD_RATE,
+        help="share of fraud rows (default 0.028; 0.5 gives a balanced file)",
+    )
+    parser.add_argument(
         "--out-dir",
         default=str(Path(__file__).resolve().parent.parent / "dataset"),
         help="where to write CSV files (default: backend/dataset)",
@@ -644,7 +715,8 @@ def main(argv=None):
     registry = generate_registry(seed=args.seed)
     write_registry_csvs(registry, args.out_dir)
     rows = generate_dataset(
-        registry, seed=args.seed, target_transactions=args.transactions
+        registry, seed=args.seed, target_transactions=args.transactions,
+        fraud_rate=args.fraud_rate,
     )
     write_transactions_csv(rows, args.out_dir)
 
