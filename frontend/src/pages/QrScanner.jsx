@@ -10,9 +10,10 @@ import { Card, ErrorNote } from '../components/ui'
 import { dzd } from '../components/format'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
+import { useI18n } from '../i18n'
 
-const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const INPUT = 'mt-1 w-full rounded-[14px] border border-line bg-white px-3 py-2 text-sm'
+const BUTTON = 'rounded-full border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
 
 // A device id the system has never seen (at most 20 characters).
 const newDevice = () => `NEW-${Date.now().toString(36)}`
@@ -29,6 +30,7 @@ function destination(options, merchantId, amount) {
 }
 
 export default function NewPayment() {
+  const { t } = useI18n()
   const { data: options, error: loadError } = useApi(getOptions)
   const [chosen, setChosen] = useState(null)
   const [payment, setPayment] = useState(null)
@@ -48,7 +50,7 @@ export default function NewPayment() {
       <>
         {header}
         <ErrorNote message={loadError} />
-        {!loadError && <p className="text-sm text-muted">Loading…</p>}
+        {!loadError && <p className="text-sm text-muted">{t('Loading…')}</p>}
       </>
     )
   }
@@ -122,10 +124,10 @@ export default function NewPayment() {
       {header}
       {tabs}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted">Examples:</span>
-        <button type="button" className={BUTTON} disabled={busy} onClick={normal}>Normal payment</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={burst}>Burst from a new device</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={unregistered}>Unregistered account</button>
+        <span className="text-sm text-muted">{t('Examples:')}</span>
+        <button type="button" className={BUTTON} disabled={busy} onClick={normal}>{t('Normal payment')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={burst}>{t('Burst from a new device')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={unregistered}>{t('Unregistered account')}</button>
       </div>
       <ErrorNote message={error} />
       <Steps check={current?.check} results={results} />
@@ -151,8 +153,8 @@ export default function NewPayment() {
           {!current && (
             <p className="mb-4 text-sm text-muted">
               {payment
-                ? 'The customer or city changed. Scan again to check the code.'
-                : "Scan the shop's QR code to start."}
+                ? t('The customer or city changed. Scan again to check the code.')
+                : t("Scan the shop's QR code to start.")}
             </p>
           )}
 
@@ -169,25 +171,25 @@ export default function NewPayment() {
               }}
             >
               {current.check && <QrVerdict check={current.check} />}
-              <dl className="mb-3 grid gap-3 rounded-md bg-surface p-3 text-sm sm:grid-cols-2">
+              <dl className="mb-3 grid gap-3 rounded-[18px] bg-surface p-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-muted">Merchant</dt>
+                  <dt className="text-muted">{t('Merchant')}</dt>
                   <dd className="font-medium">{merchant?.name}, {merchant?.city}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Receiving account</dt>
+                  <dt className="text-muted">{t('Receiving account')}</dt>
                   <dd className="font-mono">{current.beneficiary_id}</dd>
                 </div>
                 {current.amountFixed && (
                   <div>
-                    <dt className="text-muted">Amount</dt>
+                    <dt className="text-muted">{t('Amount')}</dt>
                     <dd className="text-lg font-semibold">{dzd(Number(current.amount_dzd))}</dd>
                   </div>
                 )}
               </dl>
               {!current.amountFixed && (
                 <label className="mb-3 block text-sm">
-                  Amount (DZD)
+                  {t('Amount (DZD)')}
                   <input
                     className={INPUT}
                     type="number"
@@ -206,20 +208,20 @@ export default function NewPayment() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="w-full rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
               >
-                {busy ? 'Checking…' : 'Check payment'}
+                {busy ? t('Checking…') : t('Check payment')}
               </button>
             </form>
           )}
 
           <details className="mt-4 border-t border-line pt-3">
             <summary className="cursor-pointer text-sm text-muted">
-              Demo controls: {payer.name}, {payer.devices.includes(controls.device_id) ? 'known' : 'new'} device, {controls.city}
+              {t('Demo controls: {name}, {known} device, {city}', { name: payer.name, known: t(payer.devices.includes(controls.device_id) ? 'known' : 'new'), city: controls.city })}
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="text-sm sm:col-span-2">
-                Customer
+                {t('Customer')}
                 <select
                   className={INPUT}
                   value={controls.payer_id}
@@ -231,21 +233,21 @@ export default function NewPayment() {
                 </select>
               </label>
               <label className="text-sm">
-                Device
+                {t('Device')}
                 <select className={INPUT} value={controls.device_id} onChange={(e) => set({ device_id: e.target.value })}>
                   {payer.devices.map((d) => (
-                    <option key={d} value={d}>{d} (known)</option>
+                    <option key={d} value={d}>{t('{d} (known)', { d })}</option>
                   ))}
                   {!payer.devices.includes(controls.device_id) && (
-                    <option value={controls.device_id}>{controls.device_id} (new)</option>
+                    <option value={controls.device_id}>{t('{d} (new)', { d: controls.device_id })}</option>
                   )}
                 </select>
                 <button type="button" className="mt-1 text-xs text-accent" onClick={() => set({ device_id: newDevice() })}>
-                  Use a new device
+                  {t('Use a new device')}
                 </button>
               </label>
               <label className="text-sm">
-                City
+                {t('City')}
                 <select className={INPUT} value={controls.city} onChange={(e) => set({ city: e.target.value })}>
                   {options.cities.map((c) => (
                     <option key={c}>{c}</option>

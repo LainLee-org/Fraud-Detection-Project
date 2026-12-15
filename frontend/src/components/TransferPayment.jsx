@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { checkRecipient, errorMessage, submitPayment } from '../services/api'
+import { useI18n } from '../i18n'
 import Decisions from './Decisions'
 import Steps from './Steps'
 import { Card, ErrorNote } from './ui'
 
-const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const INPUT = 'mt-1 w-full rounded-[14px] border border-line bg-white px-3 py-2 text-sm'
+const BUTTON = 'rounded-full border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
 const LOOK = {
   verified: ['Recipient checks passed', 'border-safe bg-safe-soft', 'text-safe'],
   warning: ['Warning', 'border-warn bg-warn-soft', 'text-warn'],
@@ -18,6 +19,7 @@ const NAMESAKE = { account: 'SYN-ALG-C9039-01', intendedPhoneEnd: '2689' }
 const newDevice = () => `NEW-${Date.now().toString(36)}`
 
 export default function TransferPayment({ options }) {
+  const { t } = useI18n()
   const { accounts, contacts, known, usual } = options.transfer
   const holder = (id) => accounts.find((a) => a.id === id)?.name ?? ''
 
@@ -114,12 +116,12 @@ export default function TransferPayment({ options }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted">Examples:</span>
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => send([usualTransfer('P0001')])}>Usual transfer</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={takeover}>Account takeover</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={mule}>Mule account</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={wrongName}>Wrong recipient name</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={namesake}>Same name, wrong account</button>
+        <span className="text-sm text-muted">{t('Examples:')}</span>
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => send([usualTransfer('P0001')])}>{t('Usual transfer')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={takeover}>{t('Account takeover')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={mule}>{t('Mule account')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={wrongName}>{t('Wrong recipient name')}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={namesake}>{t('Same name, wrong account')}</button>
       </div>
       <ErrorNote message={error} />
       <Steps check={checked ? check : null} results={results} />
@@ -134,7 +136,7 @@ export default function TransferPayment({ options }) {
             }}
           >
             <label className="text-sm">
-              Customer
+              {t('Customer')}
               <select
                 className={INPUT}
                 value={form.payer_id}
@@ -146,20 +148,20 @@ export default function TransferPayment({ options }) {
               </select>
             </label>
             <label className="text-sm">
-              Saved recipient
+              {t('Saved recipient')}
               <select
                 className={INPUT}
                 value={contacts[form.payer_id]?.includes(form.beneficiary_id) ? form.beneficiary_id : ''}
                 onChange={(e) => set({ beneficiary_id: e.target.value, recipient_name: holder(e.target.value), recipient_phone_end: '' })}
               >
-                <option value="" disabled>Someone new</option>
+                <option value="" disabled>{t('Someone new')}</option>
                 {contacts[form.payer_id]?.map((id) => (
                   <option key={id} value={id}>{holder(id)}</option>
                 ))}
               </select>
             </label>
             <label className="text-sm">
-              Recipient account
+              {t('Recipient account')}
               <input
                 className={`${INPUT} font-mono`}
                 required
@@ -169,7 +171,7 @@ export default function TransferPayment({ options }) {
               />
             </label>
             <label className="text-sm">
-              Recipient name
+              {t('Recipient name')}
               <input
                 className={INPUT}
                 required
@@ -180,7 +182,7 @@ export default function TransferPayment({ options }) {
             </label>
             {isNew && (
               <label className="animate-rise text-sm sm:col-span-2">
-                New recipient: last 4 digits of their phone number
+                {t('New recipient: last 4 digits of their phone number')}
                 <input
                   className={`${INPUT} max-w-32 font-mono`}
                   required
@@ -191,7 +193,7 @@ export default function TransferPayment({ options }) {
                   onChange={(e) => set({ recipient_phone_end: e.target.value })}
                 />
                 <span className="mt-1 block text-xs text-muted">
-                  Ask them for it. It tells apart people who have the same name.
+                  {t('Ask them for it. It tells apart people who have the same name.')}
                 </span>
               </label>
             )}
@@ -202,19 +204,19 @@ export default function TransferPayment({ options }) {
                 disabled={busy || !form.beneficiary_id.trim() || !form.recipient_name.trim() || (isNew && phoneEnd.length !== 4)}
                 onClick={verify}
               >
-                Check recipient
+                {t('Check recipient')}
               </button>
               {verdict && (
-                <div role="alert" className={`mt-2 rounded-md border p-3 text-sm ${verdict[1]} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
-                  <p className={`font-semibold ${verdict[2]}`}>{verdict[0]}</p>
+                <div role="alert" className={`mt-2 rounded-[18px] border p-3 text-sm ${verdict[1]} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
+                  <p className={`font-semibold ${verdict[2]}`}>{t(verdict[0])}</p>
                   {check.reasons.map((r) => (
-                    <p key={r}>{r}</p>
+                    <p key={r}>{t(r)}</p>
                   ))}
                 </div>
               )}
             </div>
             <label className="text-sm">
-              Amount (DZD)
+              {t('Amount (DZD)')}
               <input
                 className={INPUT}
                 type="number"
@@ -227,7 +229,7 @@ export default function TransferPayment({ options }) {
               />
             </label>
             <label className="text-sm">
-              City
+              {t('City')}
               <select className={INPUT} value={form.city} onChange={(e) => set({ city: e.target.value })}>
                 {options.cities.map((c) => (
                   <option key={c}>{c}</option>
@@ -235,25 +237,25 @@ export default function TransferPayment({ options }) {
               </select>
             </label>
             <label className="text-sm sm:col-span-2">
-              Device
+              {t('Device')}
               <select className={INPUT} value={form.device_id} onChange={(e) => set({ device_id: e.target.value })}>
                 {payer.devices.map((d) => (
-                  <option key={d} value={d}>{d} (known)</option>
+                  <option key={d} value={d}>{t('{d} (known)', { d })}</option>
                 ))}
                 {!payer.devices.includes(form.device_id) && (
-                  <option value={form.device_id}>{form.device_id} (new)</option>
+                  <option value={form.device_id}>{t('{d} (new)', { d: form.device_id })}</option>
                 )}
               </select>
               <button type="button" className="mt-1 text-xs text-accent" onClick={() => set({ device_id: newDevice() })}>
-                Use a new device
+                {t('Use a new device')}
               </button>
             </label>
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:col-span-2"
+              className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:col-span-2"
             >
-              {busy ? 'Checking…' : 'Check transfer'}
+              {busy ? t('Checking…') : t('Check transfer')}
             </button>
           </form>
         </Card>

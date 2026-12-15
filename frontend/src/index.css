@@ -2,7 +2,15 @@
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/urbanist/500.css";
+@import "@fontsource/urbanist/600.css";
+@import "@fontsource/urbanist/700.css";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
 @import "tailwindcss";
+@import "./styles/corbel.css";
 
 /* Design tokens: dark navy chrome, light workspace, decision colours reserved for risk. */
 @theme {
@@ -13,11 +21,11 @@
   --color-navy-900: #0f1b33;
   --color-navy-800: #17264a;
   --color-navy-700: #243660;
-  --color-surface: #f4f6fa;
-  --color-line: #dfe4ee;
-  --color-ink: #162036;
-  --color-muted: #5d6a85;
-  --color-accent: #2f6bff;
+  --color-surface: #efefed;
+  --color-line: rgba(17, 17, 17, 0.12);
+  --color-ink: #121212;
+  --color-muted: #4f4f4c;
+  --color-accent: #121212;
 
   --color-safe: #1f9d57;
   --color-safe-soft: #e6f6ed;
@@ -27,9 +35,18 @@
   --color-danger-soft: #fbe9e9;
 }
 
+/* Approved is green: the tile, and its slice in the donut (see Dashboard). */
+.cb .cb-tile.cb-green {
+  background: #c3edd3;
+  --cb-up: #14633f; --cb-c1: #15803d; --cb-primary: #15803d; --cb-c2: rgba(21, 128, 61, 0.38); --cb-c3: #15803d;
+}
+
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Arabic: a face that has the letters; digits stay Western, as in Algeria. */
+html[dir="rtl"] .cb, html[dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "Urbanist", ui-sans-serif, system-ui, sans-serif; }
 
 /* Larger text on wide screens, so it reads from a projector. */
 @media (min-width: 1280px) { html { font-size: 17px; } }

@@ -3,6 +3,7 @@ import { getPayments } from '../services/api'
 import ReportPayment from './ReportPayment'
 import SecurePayment from './SecurePayment'
 import { Card, PaymentResult } from './ui'
+import { useI18n } from '../i18n'
 
 // Statuses an analyst can still change.
 const WAITING = ['HELD_FOR_REVIEW', 'ESCALATED', 'REPORTED']
@@ -22,6 +23,7 @@ const REPORT_NOTES = {
 
 /** The decisions for the payments just sent, each with its secure pay step. */
 export default function Decisions({ results, onUpdate }) {
+  const { t } = useI18n()
   // While a payment is held, ask every few seconds what the analyst decided.
   useEffect(() => {
     const held = results.filter((r) => WAITING.includes(r.status))
@@ -43,7 +45,7 @@ export default function Decisions({ results, onUpdate }) {
   return (
     <Card title="Decision">
       {results.length === 0 ? (
-        <p className="text-sm text-muted">Send a payment to see the decision and its reasons.</p>
+        <p className="text-sm text-muted">{t('Send a payment to see the decision and its reasons.')}</p>
       ) : (
         results.map((r, i) => (
           <div
@@ -55,13 +57,13 @@ export default function Decisions({ results, onUpdate }) {
             {/* Once paid, the matched or mismatch result says it all, unless it was reported. */}
             {!r.report && r.decision === 'REVIEW' && (!r.payment || r.payment.status === 'READY') && (
               <p key={r.status} className="animate-rise mt-2 text-sm font-medium" role="status">
-                {NOTES[r.status]}
+                {t(NOTES[r.status])}
               </p>
             )}
             <SecurePayment payment={r} onPaid={onUpdate} />
             {r.report && (
               <p key={r.status} className="animate-rise mt-2 text-sm font-medium" role="status">
-                {REPORT_NOTES[r.status]}
+                {t(REPORT_NOTES[r.status])}
               </p>
             )}
             {!r.report && ['MATCHED', 'MISMATCH'].includes(r.payment?.status) && (

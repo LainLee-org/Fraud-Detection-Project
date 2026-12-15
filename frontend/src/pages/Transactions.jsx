@@ -1,16 +1,19 @@
+import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { dzd, methodName, time, words } from '../components/format'
 import { Card, DecisionBadge, ErrorNote } from '../components/ui'
 import SecurePayment from '../components/SecurePayment'
 import useApi from '../hooks/useApi'
 import { getLog, getPayments } from '../services/api'
+import { useI18n } from '../i18n'
 
 function Table({ columns, children }) {
+  const { t } = useI18n()
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <table className="w-full text-start text-sm">
         <thead className="text-muted">
-          <tr>{columns.map((c) => <th key={c} className="py-2 pr-4 font-medium">{c}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c} className="py-2 pe-4 font-medium">{t(c)}</th>)}</tr>
         </thead>
         <tbody className="align-top">{children}</tbody>
       </table>
@@ -18,9 +21,10 @@ function Table({ columns, children }) {
   )
 }
 
-const CELL = 'border-t border-line py-2 pr-4'
+const CELL = 'border-t border-line py-2 pe-4'
 
 export default function Transactions() {
+  const { t } = useI18n()
   const payments = useApi(getPayments, 5000)
   const log = useApi(getLog, 5000)
 
@@ -34,14 +38,14 @@ export default function Transactions() {
           {payments.data?.map((p) => (
             <tr key={p.transaction_id}>
               <td className={`${CELL} whitespace-nowrap`}>{time(p.timestamp)}</td>
-              <td className={`${CELL} font-mono text-xs`}>{p.transaction_id}</td>
-              <td className={CELL}>{methodName(p.method)}</td>
+              <td className={`${CELL} font-mono text-xs`}><Link className="underline" to={`/transactions/${p.transaction_id}`}>{p.transaction_id}</Link></td>
+              <td className={CELL}>{t(methodName(p.method))}</td>
               <td className={CELL}>{p.payer_id}</td>
               <td className={`${CELL} whitespace-nowrap`}>{dzd(p.amount_dzd)}</td>
               <td className={CELL}><DecisionBadge decision={p.decision} /></td>
-              <td className={CELL}>{words(p.status)}</td>
+              <td className={CELL}>{t(words(p.status))}</td>
               <td className={`${CELL} min-w-64`}>
-                {p.reasons.join(' ') || '—'}
+                {p.reasons.map(t).join(' ') || '—'}
                 <SecurePayment payment={p} />
               </td>
             </tr>
@@ -55,7 +59,7 @@ export default function Transactions() {
             <tr key={all.length - i}>
               <td className={`${CELL} whitespace-nowrap`}>{time(e.time)}</td>
               <td className={CELL}>{e.actor}</td>
-              <td className={CELL}>{words(e.action)}</td>
+              <td className={CELL}>{t(words(e.action))}</td>
               <td className={`${CELL} font-mono text-xs`}>{e.transaction_id}</td>
               <td className={CELL}>{e.note ?? '—'}</td>
             </tr>

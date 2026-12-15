@@ -1,4 +1,5 @@
 import { Banknote, MapPinCheck, ScanSearch } from 'lucide-react'
+import { useI18n } from '../i18n'
 
 const TONE = {
   idle: 'border-line bg-white text-muted',
@@ -41,6 +42,7 @@ function paymentStep(results) {
 
 /** Where the payment is: destination, fraud check, then the protected payment. */
 export default function Steps({ check, results }) {
+  const { t } = useI18n()
   const steps = [
     ['Destination', MapPinCheck, destinationStep(check, results.length > 0)],
     ['Fraud check', ScanSearch, fraudStep(results)],
@@ -52,13 +54,13 @@ export default function Steps({ check, results }) {
         <li
           // A new key replays the animation when the step changes.
           key={`${name}-${label}`}
-          className={`animate-rise flex items-center gap-3 rounded-lg border px-4 py-3 ${TONE[tone]}`}
+          className={`animate-rise flex items-center gap-3 rounded-[22px] border px-4 py-3 ${TONE[tone]}`}
           style={{ animationDelay: `${i * 150}ms` }}
         >
           <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold text-ink">{i + 1}. {name}</p>
-            <p className="text-xs">{label}</p>
+            <p className="text-sm font-semibold text-ink">{i + 1}. {t(name)}</p>
+            <p className="text-xs">{t(label)}</p>
           </div>
         </li>
       ))}

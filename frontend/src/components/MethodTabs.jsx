@@ -1,17 +1,19 @@
 import { methodName } from './format'
+import { useI18n } from '../i18n'
 
 export default function MethodTabs({ value, onChange }) {
+  const { t } = useI18n()
   return (
-    <div className="mb-4 inline-flex rounded-md border border-line bg-white p-1" role="group" aria-label="Payment method">
+    <div className="cb-well mb-4 inline-flex rounded-full p-[3px]" role="group" aria-label={t('Payment method')}>
       {['qr', 'transfer'].map((method) => (
         <button
           key={method}
           type="button"
           aria-pressed={value === method}
           onClick={() => onChange(method)}
-          className={`rounded px-3 py-1.5 text-sm ${value === method ? 'bg-accent font-medium text-white' : 'text-muted'}`}
+          className={`rounded-full px-4 py-1.5 text-sm font-semibold ${value === method ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'text-muted'}`}
         >
-          {method === 'qr' ? 'QR payment' : methodName(method)}
+          {t(method === 'qr' ? 'QR payment' : methodName(method))}
         </button>
       ))}
     </div>

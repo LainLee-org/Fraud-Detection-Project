@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { decodeQr, errorMessage } from '../services/api'
+import { useI18n } from '../i18n'
 
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const BUTTON = 'rounded-full border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
 
 // Fills the payment form from a QR code: either an image file or a camera picture.
 export default function QrInput({ city, payerId, onRead }) {
+  const { t } = useI18n()
   const [camera, setCamera] = useState(false)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -63,7 +65,7 @@ export default function QrInput({ city, payerId, onRead }) {
     <div className="mb-4 border-b border-line pb-4">
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BUTTON} disabled={busy} onClick={() => fileInput.current.click()}>
-          Upload QR image
+          {t('Upload QR image')}
         </button>
         <button
           type="button"
@@ -74,14 +76,14 @@ export default function QrInput({ city, payerId, onRead }) {
             setCamera((open) => !open)
           }}
         >
-          {camera ? 'Close camera' : 'Use camera'}
+          {camera ? t('Close camera') : t('Use camera')}
         </button>
         <input
           ref={fileInput}
           type="file"
           accept="image/png,image/jpeg,image/webp,image/bmp"
           className="hidden"
-          aria-label="QR image file"
+          aria-label={t('QR image file')}
           onChange={(e) => {
             const file = e.target.files[0]
             e.target.value = '' // so the same file can be chosen again
@@ -97,21 +99,21 @@ export default function QrInput({ city, payerId, onRead }) {
             playsInline
             muted
             onLoadedData={() => setReady(true)}
-            className="w-full max-w-sm rounded-md bg-navy-950"
+            className="w-full max-w-sm rounded-[18px] bg-navy-950"
           />
           <button
             type="button"
-            className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="mt-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             disabled={!ready || busy}
             onClick={takePicture}
           >
-            Take picture
+            {t('Take picture')}
           </button>
         </div>
       )}
       {message.text && (
         <p role="status" className={`mt-2 text-sm ${message.bad ? 'text-danger' : 'text-muted'}`}>
-          {message.text}
+          {t(message.text)}
         </p>
       )}
     </div>
