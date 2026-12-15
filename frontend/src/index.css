@@ -4,7 +4,7 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "tailwindcss";
 
-/* Design tokens: dark navy chrome, light workspace, decision colours reserved for risk. */
+/* Design tokens: pale blue page, soft rounded cards, black accents. Decision colours stay reserved for risk. */
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -13,11 +13,13 @@
   --color-navy-900: #0f1b33;
   --color-navy-800: #17264a;
   --color-navy-700: #243660;
-  --color-surface: #f4f6fa;
-  --color-line: #dfe4ee;
-  --color-ink: #162036;
-  --color-muted: #5d6a85;
-  --color-accent: #2f6bff;
+  --color-surface: #e8f0f8;
+  --color-panel: #dde8ee;
+  --color-card: #d0dfe7;
+  --color-line: #b4c6d2;
+  --color-ink: #0b0f14;
+  --color-muted: #475a6d;
+  --color-accent: #0b0f14;
 
   --color-safe: #1f9d57;
   --color-safe-soft: #e6f6ed;
@@ -28,6 +30,7 @@
 }
 
 html, body, #root { height: 100%; }
+main { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
 body { margin: 0; background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 

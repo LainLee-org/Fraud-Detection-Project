@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { errorMessage, payPayment } from '../services/api'
 import { dzd } from './format'
 
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-1.5 text-xs hover:bg-surface disabled:opacity-50'
+const BUTTON = 'rounded-full bg-white px-3.5 py-1.5 text-xs hover:bg-accent hover:text-white disabled:opacity-50'
 
 /** The pay step for an approved payment. Renders nothing if the payment may not be sent. */
 export default function SecurePayment({ payment, onPaid }) {
@@ -40,7 +40,7 @@ export default function SecurePayment({ payment, onPaid }) {
             type="button"
             disabled={busy}
             onClick={() => send()}
-            className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+            className="rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
           >
             Pay {dzd(payment.amount_dzd)}
           </button>
@@ -54,17 +54,17 @@ export default function SecurePayment({ payment, onPaid }) {
         </div>
       )}
       {state.status === 'MATCHED' && (
-        <p className="animate-rise rounded-md bg-safe-soft px-3 py-2 text-safe">
+        <p className="animate-rise rounded-2xl bg-safe-soft px-3 py-2 text-safe">
           Matched: {dzd(state.debited_dzd)} left the customer and {dzd(state.received_dzd)} arrived (simulated).
         </p>
       )}
       {state.status === 'MISMATCH' && (
-        <p role="alert" className="animate-alarm rounded-md bg-danger-soft px-3 py-2 text-danger">
+        <p role="alert" className="animate-alarm rounded-2xl bg-danger-soft px-3 py-2 text-danger">
           Mismatch: {dzd(state.debited_dzd)} left the customer but only {dzd(state.received_dzd)} arrived (simulated).
         </p>
       )}
       {error && (
-        <p role="alert" className="animate-alarm mt-2 rounded-md bg-danger-soft px-3 py-2 text-danger">
+        <p role="alert" className="animate-alarm mt-2 rounded-2xl bg-danger-soft px-3 py-2 text-danger">
           Rejected: {error}
         </p>
       )}

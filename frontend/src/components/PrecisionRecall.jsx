@@ -9,7 +9,7 @@ function Point({ active, payload }) {
   if (!active || !payload?.length) return null
   const { recall, precision } = payload[0].payload
   return (
-    <div className="rounded-md border border-line bg-white px-3 py-2 text-xs shadow-sm">
+    <div className="rounded-xl bg-ink px-3 py-2 text-xs text-white">
       <p>Fraud caught: <b>{percent(recall)}</b></p>
       <p>Flags that were fraud: <b>{percent(precision)}</b></p>
     </div>
@@ -32,7 +32,7 @@ export default function PrecisionRecall({ curve }) {
       <div className="mt-3 h-72" role="img" aria-label="Precision-recall curve of the model">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={curve.points} margin={{ top: 8, right: 16, bottom: 24, left: 8 }}>
-            <CartesianGrid stroke="var(--color-line)" vertical={false} />
+            <CartesianGrid stroke="var(--color-line)" strokeOpacity={0.6} vertical={false} />
             <XAxis
               dataKey="recall" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]}
               tickFormatter={percent} tick={AXIS} stroke="var(--color-line)"
@@ -45,13 +45,13 @@ export default function PrecisionRecall({ curve }) {
             />
             <Tooltip content={<Point />} />
             <Line
-              dataKey="precision" stroke="var(--color-accent)" strokeWidth={2}
+              type="monotone" dataKey="precision" stroke="var(--color-ink)" strokeWidth={2.5}
               dot={false} activeDot={{ r: 5 }} isAnimationActive={false}
             />
             {marks.map(([name, point, position]) => (
               <ReferenceDot
                 key={name} x={point.recall} y={point.precision} r={5}
-                fill="var(--color-ink)" stroke="white" strokeWidth={2}
+                fill="var(--color-ink)" stroke="var(--color-card)" strokeWidth={2}
                 label={{ value: name, position, fontSize: 12, fill: 'var(--color-ink)' }}
               />
             ))}

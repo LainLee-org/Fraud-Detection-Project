@@ -11,8 +11,8 @@ import { dzd } from '../components/format'
 import useApi from '../hooks/useApi'
 import { errorMessage, getOptions, submitPayment } from '../services/api'
 
-const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const INPUT = 'mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm'
+const BUTTON = 'rounded-full bg-white px-4 py-2 text-sm hover:bg-accent hover:text-white disabled:opacity-50'
 
 // A device id the system has never seen (at most 20 characters).
 const newDevice = () => `NEW-${Date.now().toString(36)}`
@@ -128,9 +128,7 @@ export default function NewPayment() {
         <button type="button" className={BUTTON} disabled={busy} onClick={unregistered}>Unregistered account</button>
       </div>
       <ErrorNote message={error} />
-      <Steps check={current?.check} results={results} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="Scan to pay">
           <QrInput
             city={controls.city}
@@ -169,7 +167,7 @@ export default function NewPayment() {
               }}
             >
               {current.check && <QrVerdict check={current.check} />}
-              <dl className="mb-3 grid gap-3 rounded-md bg-surface p-3 text-sm sm:grid-cols-2">
+              <dl className="mb-3 grid gap-3 rounded-2xl bg-white/60 p-3 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-muted">Merchant</dt>
                   <dd className="font-medium">{merchant?.name}, {merchant?.city}</dd>
@@ -206,7 +204,7 @@ export default function NewPayment() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="w-full rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
               >
                 {busy ? 'Checking…' : 'Check payment'}
               </button>
@@ -256,10 +254,13 @@ export default function NewPayment() {
           </details>
         </Card>
 
+        <div className="space-y-4">
+          <Steps check={current?.check} results={results} />
         <Decisions
-          results={results}
-          onUpdate={(next) => setResults((all) => all.map((r) => (r.transaction_id === next.transaction_id ? next : r)))}
-        />
+            results={results}
+            onUpdate={(next) => setResults((all) => all.map((r) => (r.transaction_id === next.transaction_id ? next : r)))}
+          />
+        </div>
       </div>
     </>
   )

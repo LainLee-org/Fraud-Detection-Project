@@ -8,7 +8,7 @@ import { errorMessage, getReviews, recordReview } from '../services/api'
 const VERDICTS = [
   ['CONFIRMED_FRAUD', 'Confirmed fraud', 'bg-danger text-white'],
   ['LEGITIMATE', 'Legitimate', 'bg-safe text-white'],
-  ['ESCALATED', 'Escalate', 'border border-line bg-white'],
+  ['ESCALATED', 'Escalate', 'bg-white'],
 ]
 
 function Case({ item, analyst, onDone }) {
@@ -40,7 +40,7 @@ function Case({ item, analyst, onDone }) {
     <Card className="animate-rise">
       <PaymentResult payment={item} />
       {item.report && (
-        <p className="mt-3 rounded-md bg-warn-soft px-3 py-2 text-sm">
+        <p className="mt-3 rounded-2xl bg-warn-soft px-3 py-2 text-sm">
           <b>Customer says:</b> {item.report.reason}.
         </p>
       )}
@@ -64,7 +64,7 @@ function Case({ item, analyst, onDone }) {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <input
-          className="min-w-48 flex-1 rounded-md border border-line px-3 py-2 text-sm"
+          className="min-w-48 flex-1 rounded-full border border-line bg-white px-4 py-2 text-sm"
           placeholder="Note (optional)"
           aria-label="Note"
           maxLength={500}
@@ -77,7 +77,7 @@ function Case({ item, analyst, onDone }) {
             type="button"
             disabled={busy || !analyst.trim()}
             onClick={() => decide(verdict)}
-            className={`rounded-md px-3 py-2 text-sm font-medium disabled:opacity-50 ${look}`}
+            className={`rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 ${look}`}
           >
             {label}
           </button>
@@ -114,7 +114,7 @@ export default function ReviewQueue() {
         <label className="text-sm text-muted">
           Analyst name{' '}
           <input
-            className="rounded-md border border-line bg-white px-3 py-1.5 text-ink"
+            className="rounded-full border border-line bg-white px-4 py-1.5 text-ink"
             maxLength={60}
             value={analyst}
             onChange={(e) => setAnalyst(e.target.value)}

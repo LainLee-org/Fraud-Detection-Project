@@ -9,7 +9,7 @@ const LOOK = {
 
 export function DecisionBadge({ decision }) {
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${LOOK[decision]}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${LOOK[decision]}`}>
       {decision}
     </span>
   )
@@ -17,8 +17,8 @@ export function DecisionBadge({ decision }) {
 
 export function Card({ title, children, className = '' }) {
   return (
-    <section className={`rounded-lg border border-line bg-white p-5 ${className}`}>
-      {title && <h2 className="mb-3 font-semibold">{title}</h2>}
+    <section className={`rounded-3xl bg-card p-5 md:p-6 ${className}`}>
+      {title && <h2 className="mb-4 text-lg font-semibold">{title}</h2>}
       {children}
     </section>
   )
@@ -27,7 +27,7 @@ export function Card({ title, children, className = '' }) {
 export function ErrorNote({ message }) {
   if (!message) return null
   return (
-    <p role="alert" className="mb-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+    <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-4 py-2 text-sm text-danger">
       {message}
     </p>
   )
@@ -74,7 +74,7 @@ export function PaymentResult({ payment }) {
   return (
     <div>
       {/* A new key replays the animation when the analyst's answer arrives. */}
-      <div key={title} className={`animate-rise mb-2 flex items-center gap-3 rounded-lg border-l-4 px-4 py-3 ${box}`}>
+      <div key={title} className={`animate-rise mb-2 flex items-center gap-3 rounded-2xl border-l-4 px-4 py-3 ${box}`}>
         <Icon className={`animate-pop h-9 w-9 shrink-0 ${tone}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className={`text-xl font-semibold leading-tight ${tone}`}>{title}</p>

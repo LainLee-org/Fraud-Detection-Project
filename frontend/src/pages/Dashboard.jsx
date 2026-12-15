@@ -10,22 +10,21 @@ import useApi from '../hooks/useApi'
 import { getEvaluation, getSummary, getTransferEvaluation } from '../services/api'
 
 const STAT_TONE = {
-  plain: ['border-t-accent', 'text-accent', ''],
-  safe: ['border-t-safe', 'text-safe', 'text-safe'],
-  warn: ['border-t-warn', 'text-warn', 'text-warn'],
-  danger: ['border-t-danger', 'text-danger', 'text-danger'],
+  plain: ['text-ink', ''],
+  safe: ['text-safe', 'text-safe'],
+  warn: ['text-warn', 'text-warn'],
+  danger: ['text-danger', 'text-danger'],
 }
 
-function Stat({ label, value, icon: Icon, tone = 'plain' }) {
-  const [edge, iconColor, number] = STAT_TONE[tone]
+// The black tile is the headline number; the others carry the decision colour.
+function Stat({ label, value, icon: Icon, tone = 'plain', dark = false }) {
+  const [iconColor, number] = STAT_TONE[tone]
   return (
-    <Card className={`animate-rise border-t-4 ${edge}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-muted">{label}</p>
-        <Icon className={`h-6 w-6 shrink-0 ${iconColor}`} aria-hidden="true" />
-      </div>
-      <p className={`mt-1 text-4xl font-semibold ${number}`}>{value}</p>
-    </Card>
+    <section className={`animate-rise rounded-3xl p-5 ${dark ? 'bg-ink text-white' : 'bg-card'}`}>
+      <Icon className={`h-8 w-8 ${dark ? 'text-white' : iconColor}`} aria-hidden="true" />
+      <p className={`mt-4 text-4xl font-semibold ${dark ? '' : number}`}>{value}</p>
+      <p className={`mt-1 text-sm ${dark ? 'text-slate-300' : 'text-muted'}`}>{label}</p>
+    </section>
   )
 }
 
@@ -82,15 +81,15 @@ export default function Dashboard() {
       <ErrorNote message={error} />
       {s && (
         <>
-          <h2 className="mb-2 font-semibold">What the system decided</h2>
+          <h2 className="mb-3 text-lg font-semibold">What the system decided</h2>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label={`Payments checked (${s.by_method.qr} QR, ${s.by_method.transfer} transfer)`} value={s.payments} icon={ReceiptText} />
+            <Stat label={`Payments checked (${s.by_method.qr} QR, ${s.by_method.transfer} transfer)`} value={s.payments} icon={ReceiptText} dark />
             <Stat label="Approved" value={s.decisions.APPROVE} tone="safe" icon={CircleCheck} />
             <Stat label="Sent to review" value={s.decisions.REVIEW} tone="warn" icon={Clock} />
             <Stat label="Blocked" value={s.decisions.BLOCK} tone="danger" icon={Ban} />
           </div>
-          <h2 className="mb-2 font-semibold">What an analyst confirmed</h2>
-          <p className="mb-2 text-sm text-muted">
+          <h2 className="mb-1 text-lg font-semibold">What an analyst confirmed</h2>
+          <p className="mb-3 text-sm text-muted">
             The system flagged {s.flagged_by_system} payments. Flags are not confirmed fraud.
           </p>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

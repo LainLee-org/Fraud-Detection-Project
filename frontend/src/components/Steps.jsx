@@ -1,10 +1,11 @@
 import { Banknote, MapPinCheck, ScanSearch } from 'lucide-react'
 
+// Text and icon-tile colours on the black card.
 const TONE = {
-  idle: 'border-line bg-white text-muted',
-  safe: 'border-safe bg-safe-soft text-safe',
-  warn: 'border-warn bg-warn-soft text-warn',
-  danger: 'border-danger bg-danger-soft text-danger',
+  idle: ['text-slate-400', 'bg-white/10 text-slate-300'],
+  safe: ['text-emerald-300', 'bg-emerald-400/20 text-emerald-300'],
+  warn: ['text-amber-300', 'bg-amber-400/20 text-amber-300'],
+  danger: ['text-red-300', 'bg-red-400/20 text-red-300'],
 }
 const CHECKS = {
   verified: ['safe', 'Checks passed'],
@@ -47,21 +48,26 @@ export default function Steps({ check, results }) {
     ['Payment', Banknote, paymentStep(results)],
   ]
   return (
-    <ol className="mb-4 grid gap-2 sm:grid-cols-3">
-      {steps.map(([name, Icon, [tone, label]], i) => (
-        <li
-          // A new key replays the animation when the step changes.
-          key={`${name}-${label}`}
-          className={`animate-rise flex items-center gap-3 rounded-lg border px-4 py-3 ${TONE[tone]}`}
-          style={{ animationDelay: `${i * 150}ms` }}
-        >
-          <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-semibold text-ink">{i + 1}. {name}</p>
-            <p className="text-xs">{label}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <section className="rounded-3xl bg-ink p-5 text-white md:p-6">
+      <h2 className="text-lg font-semibold">Payment progress</h2>
+      <ol className="mt-4 space-y-3">
+        {steps.map(([name, Icon, [tone, label]], i) => (
+          <li
+            // A new key replays the animation when the step changes.
+            key={`${name}-${label}`}
+            className="animate-rise flex items-center gap-3"
+            style={{ animationDelay: `${i * 150}ms` }}
+          >
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${TONE[tone][1]}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold">{i + 1}. {name}</p>
+              <p className={`text-xs ${TONE[tone][0]}`}>{label}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

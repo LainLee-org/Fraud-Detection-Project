@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { decodeQr, errorMessage } from '../services/api'
 
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const BUTTON = 'rounded-full bg-white px-4 py-2 text-sm hover:bg-accent hover:text-white disabled:opacity-50'
 
 // Fills the payment form from a QR code: either an image file or a camera picture.
 export default function QrInput({ city, payerId, onRead }) {
@@ -97,11 +97,11 @@ export default function QrInput({ city, payerId, onRead }) {
             playsInline
             muted
             onLoadedData={() => setReady(true)}
-            className="w-full max-w-sm rounded-md bg-navy-950"
+            className="w-full max-w-sm rounded-2xl bg-navy-950"
           />
           <button
             type="button"
-            className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="mt-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             disabled={!ready || busy}
             onClick={takePicture}
           >

@@ -37,20 +37,20 @@ export default function ReportPayment({ payment, onUpdate }) {
     )
   }
   return (
-    <form onSubmit={send} className="animate-rise mt-2 rounded-md border border-line p-3 text-sm">
+    <form onSubmit={send} className="animate-rise mt-2 rounded-2xl border border-line p-3 text-sm">
       <label>
         What is wrong?
-        <select className="mt-1 w-full rounded-md border border-line bg-white px-3 py-2" value={reason} onChange={(e) => setReason(e.target.value)}>
+        <select className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2" value={reason} onChange={(e) => setReason(e.target.value)}>
           {REASONS.map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
       </label>
       <div className="mt-2 flex gap-2">
-        <button type="submit" disabled={busy} className="rounded-md bg-danger px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={busy} className="rounded-full bg-danger px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
           Send report
         </button>
-        <button type="button" className="rounded-md border border-line px-3 py-1.5 text-xs" onClick={() => setOpen(false)}>
+        <button type="button" className="rounded-full border border-line px-3.5 py-1.5 text-xs" onClick={() => setOpen(false)}>
           Cancel
         </button>
       </div>

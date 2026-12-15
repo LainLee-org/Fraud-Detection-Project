@@ -4,8 +4,8 @@ import Decisions from './Decisions'
 import Steps from './Steps'
 import { Card, ErrorNote } from './ui'
 
-const INPUT = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm'
-const BUTTON = 'rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'
+const INPUT = 'mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm'
+const BUTTON = 'rounded-full bg-white px-4 py-2 text-sm hover:bg-accent hover:text-white disabled:opacity-50'
 const LOOK = {
   verified: ['Recipient checks passed', 'border-safe bg-safe-soft', 'text-safe'],
   warning: ['Warning', 'border-warn bg-warn-soft', 'text-warn'],
@@ -122,9 +122,7 @@ export default function TransferPayment({ options }) {
         <button type="button" className={BUTTON} disabled={busy} onClick={namesake}>Same name, wrong account</button>
       </div>
       <ErrorNote message={error} />
-      <Steps check={checked ? check : null} results={results} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="Transfer">
           <form
             className="grid gap-3 sm:grid-cols-2"
@@ -182,7 +180,7 @@ export default function TransferPayment({ options }) {
               <label className="animate-rise text-sm sm:col-span-2">
                 New recipient: last 4 digits of their phone number
                 <input
-                  className={`${INPUT} max-w-32 font-mono`}
+                  className={`${INPUT} block max-w-32 font-mono`}
                   required
                   inputMode="numeric"
                   pattern="[0-9]{4}"
@@ -205,7 +203,7 @@ export default function TransferPayment({ options }) {
                 Check recipient
               </button>
               {verdict && (
-                <div role="alert" className={`mt-2 rounded-md border p-3 text-sm ${verdict[1]} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
+                <div role="alert" className={`mt-2 rounded-2xl border p-3 text-sm ${verdict[1]} ${check.level === 'danger' ? 'animate-alarm' : 'animate-rise'}`}>
                   <p className={`font-semibold ${verdict[2]}`}>{verdict[0]}</p>
                   {check.reasons.map((r) => (
                     <p key={r}>{r}</p>
@@ -251,17 +249,20 @@ export default function TransferPayment({ options }) {
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:col-span-2"
+              className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:col-span-2"
             >
               {busy ? 'Checking…' : 'Check transfer'}
             </button>
           </form>
         </Card>
 
+        <div className="space-y-4">
+          <Steps check={checked ? check : null} results={results} />
         <Decisions
-          results={results}
-          onUpdate={(next) => setResults((all) => all.map((r) => (r.transaction_id === next.transaction_id ? next : r)))}
-        />
+            results={results}
+            onUpdate={(next) => setResults((all) => all.map((r) => (r.transaction_id === next.transaction_id ? next : r)))}
+          />
+        </div>
       </div>
     </>
   )
