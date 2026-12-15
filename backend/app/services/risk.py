@@ -383,6 +383,22 @@ def review_queue():
     return [serialise(d) for d in rows]
 
 
+def case_for_assistant(transaction_id):
+    """The case an analyst asks about. Only flagged or reported payments qualify."""
+    decision = Decision.query.filter_by(transaction_id=transaction_id).first()
+    if decision is None:
+        raise PaymentError("No decision for this transaction.", 404)
+    case = serialise(decision)
+    if case["decision"] == APPROVE and not case["report"]:
+        raise PaymentError("This payment was not flagged.", 409)
+    return case
+
+
+def record_assistant_use(transaction_id, note):
+    _record(transaction_id, "AI_ASSIST", note)
+    db.session.commit()
+
+
 def decision_log():
     """Every system decision and analyst action, oldest first."""
     events = [{
@@ -394,7 +410,9 @@ def decision_log():
         "transaction_id": r.transaction_id, "note": r.note,
     } for r in Review.query.all()]
     events += [{
-        "time": p.created_at, "actor": "payment security", "action": p.action,
+        "time": p.created_at,
+        "actor": "case assistant" if p.action == "AI_ASSIST" else "payment security",
+        "action": p.action,
         "transaction_id": p.transaction_id, "note": p.note,
     } for p in PaymentEvent.query.order_by(PaymentEvent.event_id).all()]
     events += [{

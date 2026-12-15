@@ -66,7 +66,11 @@ If the camera or upload fails, click **Unregistered account** instead.
 
 ## 5. The analyst (30 seconds, Review Queue)
 
-Open the case, add a note such as "account not in registry", and click **Confirmed fraud**.
+Open the case and click **Summarise this case**, then **What should I check?**.
+
+> "The assistant only rewrites the system's own facts. It never says fraud or not fraud."
+
+Then add a note such as "account not in registry", and click **Confirmed fraud**.
 
 > "A flag is only a candidate. A person decides, and the decision is logged."
 
@@ -100,6 +104,25 @@ Click **Usual transfer** (expected: **APPROVE**), **Account takeover** (**BLOCK*
 The second shows two accounts under the name Walid Ould Ahmed, told apart by the phone ending.
 To type it yourself: account `SYN-ALG-C9039-01`, name `Walid Ould Ahmed`, digits `2689` (held);
 with `6342` the recipient check passes. Click each example once.
+
+## More codes that land in the Review Queue
+
+Upload any of these in **New Payment** (in `docs/qr_samples/`) and click **Check payment**:
+
+| File | What to do | Result |
+|---|---|---|
+| `review_unsigned_copy.png` | nothing else | Held: the scan check fails (no signature) |
+| `review_wrong_signature.png` | nothing else | Held: the scan check fails (wrong signature) |
+| `review_unsigned_shop15.png`, `review_unsigned_7000.png` | nothing else | Held: unsigned code at other shops |
+| `review_unsigned_no_amount.png` | type an amount such as 3000 | Held: unsigned code with no amount |
+| `review_wrong_signature_shop40.png` | nothing else | Held: wrong signature at another shop |
+| `review_new_phone_9000.png` | **Demo controls**, any customer, **Use a new device** | Held: 9,000 DZD from a new phone |
+| `review_new_phone_12000.png` | same | Held: 12,000 DZD from a new phone |
+| `review_new_phone_shop2_9000.png` | same | Held: another shop, from a new phone |
+
+The unsigned and wrong-signature codes are always held. The others were held for the four customers we tried (P0001, P0003,
+P0005, P0007) with the trained model, but a score can change if the model is retrained, so check
+them before a demo. Recreate the images with `python scripts/make_qr_samples.py` in `backend/`.
 
 ## The honest customer who was held (optional, two windows)
 

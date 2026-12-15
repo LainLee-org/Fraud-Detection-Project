@@ -348,3 +348,20 @@ def test_report_rules(client):
     assert report(client, unpaid).status_code == 409
     assert verdict(client, unpaid, verdict="LEGITIMATE", block_account=True).status_code == 400
     assert verdict(client, unpaid, block_account="yes").status_code == 400
+
+
+@pytest.mark.parametrize("sample", ["review_unsigned_copy.png", "review_wrong_signature.png"])
+# (the other unsigned samples use the same scan check)
+def test_review_sample_codes_that_fail_the_scan_are_held(client, trained, sample):
+    content = png(qr_image(samples(trained)[sample]))
+    assert upload(client, content, payer_id="P0001", city="Constantine").json["check"]["level"] == "danger"
+    result = client.post("/api/payments", json=body(
+        merchant_id="M0002", beneficiary_id="SYN-ALG-0002-01", amount_dzd=4000, device_id="D-0001")).json
+    assert result["decision"] in ("REVIEW", "BLOCK")
+
+
+def test_new_phone_review_samples_are_genuine_codes(trained):
+    texts = samples(trained)
+    for name in ("review_new_phone_9000.png", "review_new_phone_12000.png",
+                 "review_new_phone_shop2_9000.png"):
+        assert '"sig"' in texts[name]

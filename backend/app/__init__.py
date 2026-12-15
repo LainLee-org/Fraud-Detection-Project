@@ -13,6 +13,13 @@ def create_app(config_object="config.Config"):
     db.init_app(app)
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
+    from .security import Guard, add_headers
+
+    guard = Guard(app.config)
+    app.extensions["guard"] = guard
+    app.before_request(guard.check_request)
+    app.after_request(add_headers)
+
     from .routes.health import bp as health_bp
     from .routes.payments import bp as payments_bp
 
@@ -23,6 +30,10 @@ def create_app(config_object="config.Config"):
     @app.errorhandler(404)
     def not_found(_):
         return jsonify(error="not_found", message="Resource not found"), 404
+
+    @app.errorhandler(405)
+    def wrong_method(_):
+        return jsonify(error="method_not_allowed", message="Method not allowed"), 405
 
     @app.errorhandler(413)
     def too_large(_):

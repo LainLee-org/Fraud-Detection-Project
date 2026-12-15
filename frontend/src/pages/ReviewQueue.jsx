@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CaseAssistant from '../components/CaseAssistant'
 import PageHeader from '../components/PageHeader'
 import { methodName, time } from '../components/format'
 import { Card, ErrorNote, PaymentResult } from '../components/ui'
@@ -46,6 +47,7 @@ function Case({ item, analyst, onDone }) {
           <b>{t('Customer says:')}</b> {t(item.report.reason)}.
         </p>
       )}
+      <CaseAssistant id={item.transaction_id} />
       <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         <span className="font-mono">{item.transaction_id}</span> · {time(item.timestamp)} · {t('customer {id}', { id: item.payer_id })} · <b>{t(methodName(item.method))}</b> ·{' '}
         {item.method === 'transfer' ? t('to {name}', { name: item.recipient_name }) : t('merchant {id}', { id: item.merchant_id })} · {t('account')}{' '}

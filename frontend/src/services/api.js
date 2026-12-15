@@ -25,6 +25,8 @@ export const payPayment = (id, payment) => data(api.post(`/payments/${id}/pay`, 
 export const reportPayment = (id, report) => data(api.post(`/payments/${id}/report`, report))
 export const getReviews = () => data(api.get('/reviews'))
 export const recordReview = (id, review) => data(api.post(`/reviews/${id}`, review))
+export const getAssistantStatus = () => data(api.get('/assistant'))
+export const askAssistant = (id, body) => data(api.post(`/reviews/${id}/assist`, body))
 export const getLog = () => data(api.get('/log'))
 export const getSummary = () => data(api.get('/summary'))
 export const getEvaluation = () => data(api.get('/evaluation'))

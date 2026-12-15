@@ -13,7 +13,7 @@ On **New Payment**, upload a QR image or take a picture with the camera. The mer
 amount come from the code and cannot be edited on screen (**Demo controls** set the customer, device
 and city). The code is checked at once: account against the registry and blacklist, signature, and whether the shop
 is registered in your city. Sample codes are in [docs/qr_samples](docs/qr_samples/): genuine, fake
-sticker, altered amount and another city. Recreate them with `python scripts/make_qr_samples.py` in `backend/`.
+sticker, altered amount and another city, plus nine that land in the Review Queue. Recreate them with `python scripts/make_qr_samples.py` in `backend/`.
 
 ## How it decides
 
@@ -57,6 +57,7 @@ refused. A report alone blocks nothing.
 - [Data card](docs/data_card.md)
 - [Stress test on new devices](docs/stress_test.md) and
   [stability across seeds](docs/seed_stability.md)
+- [Security](docs/security.md) (includes the optional Gemini analyst assistant)
 - [Limitations](docs/limitations.md)
 
 ## Requirements
@@ -93,7 +94,7 @@ Terminal 1, from the root folder:
 ```bash
 source .venv/bin/activate
 cd backend
-python run.py
+python run.py   # FLASK_DEBUG=1 python run.py reloads when you edit code
 ```
 
 Terminal 2:

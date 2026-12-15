@@ -38,7 +38,8 @@ This is a 48-hour prototype. It must not be used on real payments.
 - The name check compares against invented accounts. A real one needs the receiving bank.
 - The phone ending separates people with the same name, so it catches mistakes, not scams: a
   scammer can give their own digits. The screen asks for it only for new recipients, the server
-  does not require it, and attempts are not limited, so the digits could be guessed.
+  does not require it. After 5 wrong endings for one account, that account is locked for 10
+  minutes for that client, but the count is kept in memory and per client address.
 - QR and transfer histories are separate, so a device known from QR payments is not yet known
   for transfers.
 
@@ -48,6 +49,13 @@ This is a 48-hour prototype. It must not be used on real payments.
 - A scammer can move to another account. Reports do not retrain the model.
 - There is no login, so anyone can report or block in another person's name.
 - A wrongly blocked account can only be unblocked by resetting the demo database.
+
+## Analyst assistant
+
+- Drafts can be wrong or miss something. The analyst must check the facts before deciding.
+- It was tested with a simulated service only. The live Gemini call depends on a valid key, the
+  network and the free-tier quota.
+- Real customer data must not be sent to an outside AI service. Only synthetic data is used here.
 
 ## Application
 
