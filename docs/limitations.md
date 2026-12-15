@@ -50,6 +50,15 @@ This is a 48-hour prototype. It must not be used on real payments.
 - There is no login, so anyone can report or block in another person's name.
 - A wrongly blocked account can only be unblocked by resetting the demo database.
 
+## Case report
+
+- It is a demo record built from synthetic data, not evidence for a court. The log is kept by the
+  same server that makes the report, so it can be changed. The fingerprint only shows that a copy
+  differs from the file that was made, not who made it.
+- It contains names and account details and there is no login, so anyone who can open the site can
+  open a report. A real system would limit it to analysts and log who opened it.
+- The report is always in English so it reads the same in any language.
+
 ## Analyst assistant
 
 - Drafts can be wrong or miss something. The analyst must check the facts before deciding.

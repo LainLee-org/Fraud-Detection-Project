@@ -6,8 +6,9 @@ feature always works. Only a small allow-list of facts about the one case is eve
 the text of the case is passed as data, never as instructions.
 """
 import json
-import socket
 import re
+import socket
+import time
 import urllib.error
 import urllib.request
 
@@ -153,6 +154,8 @@ def explain_failure(error):
             return "Gemini does not know this model name. Check GEMINI_MODEL."
         if code == 429:
             return "Gemini quota used up. Wait a minute or check the free-tier limits."
+        if code == 503:
+            return "Gemini is busy right now (503). Try again, or switch GEMINI_MODEL to gemini-flash-lite-latest."
         return f"Gemini returned an error ({code}). Try again later."
     if isinstance(error, (TimeoutError, socket.timeout)):
         return "Gemini did not answer in time."
@@ -167,13 +170,21 @@ def ask_model(config, facts, task):
         "system_instruction": {"parts": [{"text": SYSTEM}]},
         "contents": [{"role": "user", "parts": [
             {"text": f"<case>{json.dumps(facts)}</case>\nTask: {task}"}]}],
-        "generationConfig": {"maxOutputTokens": 800, "temperature": 0.2},
+        "generationConfig": {"maxOutputTokens": 1500, "temperature": 0.2},
     }).encode()
     request = urllib.request.Request(
         API_URL.format(model=config["AI_MODEL"]), data=body, method="POST",
         headers={"content-type": "application/json", "x-goog-api-key": config["AI_API_KEY"]})
-    with urllib.request.urlopen(request, timeout=config["AI_TIMEOUT_SECONDS"]) as response:
-        reply = json.load(response)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=config["AI_TIMEOUT_SECONDS"]) as response:
+                reply = json.load(response)
+            break
+        except urllib.error.HTTPError as error:
+            # 503 means Gemini is busy for a moment: wait a little and try again.
+            if error.code != 503 or attempt == 2:
+                raise
+            time.sleep(1.5 * (attempt + 1))
     parts = reply["candidates"][0]["content"]["parts"]
     text = "".join(part.get("text", "") for part in parts)
     if not text.strip():

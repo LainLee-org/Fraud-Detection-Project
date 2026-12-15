@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import CaseAssistant from '../components/CaseAssistant'
 import PageHeader from '../components/PageHeader'
 import { methodName, time } from '../components/format'
@@ -51,7 +52,8 @@ function Case({ item, analyst, onDone }) {
       <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         <span className="font-mono">{item.transaction_id}</span> · {time(item.timestamp)} · {t('customer {id}', { id: item.payer_id })} · <b>{t(methodName(item.method))}</b> ·{' '}
         {item.method === 'transfer' ? t('to {name}', { name: item.recipient_name }) : t('merchant {id}', { id: item.merchant_id })} · {t('account')}{' '}
-        <span className="font-mono">{item.beneficiary_id}</span> · {item.city}
+        <span className="font-mono">{item.beneficiary_id}</span> · {item.city} ·{' '}
+        <Link to={`/transactions/${item.transaction_id}/report`} className="font-semibold underline underline-offset-2">{t('Case report')}</Link>
       </p>
       <ErrorNote message={error} />
       {item.account_blocked ? (

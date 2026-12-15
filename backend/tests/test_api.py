@@ -365,3 +365,100 @@ def test_new_phone_review_samples_are_genuine_codes(trained):
     for name in ("review_new_phone_9000.png", "review_new_phone_12000.png",
                  "review_new_phone_shop2_9000.png"):
         assert '"sig"' in texts[name]
+
+
+def test_summary_kpis_count_only_analyst_decisions(client):
+    empty = client.get("/api/summary").json["kpis"]
+    assert empty["flag_rate"] is None and empty["cleared_share"] is None
+    assert empty["oldest_waiting_minutes"] is None and empty["signals"] == []
+
+    cases = [client.post("/api/payments", json=body(
+        beneficiary_id="SYN-ALG-8000-01", timestamp=f"2026-12-20T1{i}:00:00")).json
+        for i in range(3)]
+    held = [c for c in cases if c["decision"] in ("REVIEW", "BLOCK")]
+    assert len(held) == 3
+    client.post(f"/api/reviews/{held[0]['transaction_id']}",
+                json={"analyst_id": "demo", "verdict": "CONFIRMED_FRAUD"})
+    client.post(f"/api/reviews/{held[1]['transaction_id']}",
+                json={"analyst_id": "demo", "verdict": "LEGITIMATE"})
+    k = client.get("/api/summary").json["kpis"]
+    assert k["decided"] == 2 and k["confirmed_share"] == 0.5 and k["cleared_share"] == 0.5
+    assert k["flag_rate"] == 1.0
+    assert k["median_minutes_to_decision"] is not None and k["median_minutes_to_decision"] >= 0
+    assert k["oldest_waiting_minutes"] is not None or k["waiting"] == 0
+    signal = {s["signal"]: s for s in k["signals"]}["Account not registered"]
+    assert signal["flagged"] == 3 and signal["decided"] == 2 and signal["cleared"] == 1
+    assert signal["cleared_share"] == 0.5
+
+
+def test_kpi_money_breakdowns_and_actions(client):
+    cases = [client.post("/api/payments", json=body(
+        beneficiary_id="SYN-ALG-8000-01", amount_dzd=1000 + i,
+        timestamp=f"2026-12-20T{10 + i}:00:00")).json for i in range(6)]
+    for case in cases[:5]:  # five honest customers cleared, one case left waiting
+        client.post(f"/api/reviews/{case['transaction_id']}",
+                    json={"analyst_id": "demo", "verdict": "LEGITIMATE"})
+    k = client.get("/api/summary").json["kpis"]
+    assert k["money_dzd"] == {"flagged": sum(1000 + i for i in range(6)),
+                              "confirmed_fraud": 0,
+                              "cleared": sum(1000 + i for i in range(5)), "waiting": 1005}
+    assert k["by_method"][0]["name"] == "qr" and k["by_method"][0]["cleared"] == 5
+    assert k["by_city"][0]["name"] == "Constantine" and k["by_city"][0]["flagged"] == 6
+    kinds = {(a["kind"], a.get("name")) for a in k["actions"]}
+    assert ("few", None) in kinds and ("retune", "Account not registered") in kinds
+    assert ("place", "Constantine") in kinds
+
+
+def test_actions_recommend_by_thresholds():
+    from app.services.risk import actions
+    signal = lambda name, confirmed, cleared: {
+        "signal": name, "decided": confirmed + cleared, "confirmed": confirmed,
+        "cleared": cleared, "cleared_share": cleared / (confirmed + cleared)}
+    result = actions(20, 45.0, [signal("A", 1, 9), signal("B", 9, 1), signal("C", 3, 3),
+                                signal("D", 0, 2)], [])
+    kinds = [(a["kind"], a.get("name")) for a in result]
+    assert kinds == [("retune", "A"), ("keep", "B"), ("queue", None)]
+    assert actions(20, 5.0, [], []) == []  # nothing to say when nothing is wrong
+    assert actions(3, None, [], [])[0]["kind"] == "few"
+
+
+def test_case_report_has_the_full_record_and_a_checkable_fingerprint(client):
+    import hashlib
+    import json
+
+    held = client.post("/api/payments", json=body(
+        beneficiary_id="SYN-ALG-8000-01", amount_dzd=4321, timestamp="2026-12-20T18:00:00")).json
+    tid = held["transaction_id"]
+    client.post(f"/api/reviews/{tid}", json={
+        "analyst_id": "demo", "verdict": "CONFIRMED_FRAUD", "note": "account not in registry",
+        "block_account": True})
+    report = client.get(f"/api/payments/{tid}/case-report").json
+
+    assert report["report_id"] == f"CR-{tid}" and "Synthetic" in report["data_label"]
+    assert report["payment"]["amount_dzd"] == 4321
+    assert report["payment"]["payer"]["id"] == "P0001" and report["payment"]["merchant"]["id"] == "M0001"
+    assert report["decision"]["decision"] in ("REVIEW", "BLOCK") and report["decision"]["reasons"]
+    assert report["decision"]["thresholds"]["review_at"] <= report["decision"]["thresholds"]["block_at"]
+    assert [r["verdict"] for r in report["analyst_reviews"]] == ["CONFIRMED_FRAUD"]
+    assert report["analyst_reviews"][0]["note"] == "account not in registry"
+    assert report["account_block"]["account"] == "SYN-ALG-8000-01"
+    actions = [e["action"] for e in report["timeline"]]
+    assert actions[0] in ("REVIEW", "BLOCK") and "CONFIRMED_FRAUD" in actions
+    assert all(e["transaction_id"] == tid for e in report["timeline"])
+    assert "hmac" not in json.dumps(report).lower()  # no signing keys in a report
+
+    # Anyone can recompute the fingerprint from the file.
+    fingerprint = report.pop("fingerprint")
+    canonical = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert fingerprint["value"] == hashlib.sha256(canonical.encode()).hexdigest()
+    report["payment"]["amount_dzd"] = 1  # a changed copy no longer matches
+    changed = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert fingerprint["value"] != hashlib.sha256(changed.encode()).hexdigest()
+
+
+def test_case_report_for_an_approved_payment_and_an_unknown_one(client):
+    approved = client.post("/api/payments", json=body(device_id="D-0001")).json
+    report = client.get(f"/api/payments/{approved['transaction_id']}/case-report").json
+    assert report["decision"]["decision"] == "APPROVE" and report["analyst_reviews"] == []
+    assert report["customer_report"] is None and report["account_block"] is None
+    assert client.get("/api/payments/NOPE/case-report").status_code == 404

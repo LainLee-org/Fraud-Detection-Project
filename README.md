@@ -57,6 +57,7 @@ refused. A report alone blocks nothing.
 - [Data card](docs/data_card.md)
 - [Stress test on new devices](docs/stress_test.md) and
   [stability across seeds](docs/seed_stability.md)
+- Every payment has a printable case report (PDF through the browser, or JSON) with a fingerprint, for investigations.
 - [Security](docs/security.md) (includes the optional Gemini analyst assistant)
 - [Limitations](docs/limitations.md)
 

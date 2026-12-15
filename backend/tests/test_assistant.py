@@ -183,3 +183,25 @@ def test_failure_reasons_are_plain_and_show_in_the_answer(trained, monkeypatch, 
     answer = assist(client, flagged(client)).json
     assert answer["source"] == "template" and words in answer["reason"]
     assert "test-key-123" not in json.dumps(answer)
+
+
+def test_busy_gemini_is_retried(monkeypatch):
+    calls = []
+
+    class Reply(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def flaky(request, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError("u", 503, "busy", {}, None)
+        return Reply(json.dumps({"candidates": [{"content": {"parts": [{"text": "Done."}]}}]}).encode())
+
+    monkeypatch.setattr(assistant.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(assistant.time, "sleep", lambda s: None)
+    config = {"AI_MODEL": "m", "AI_API_KEY": "test-key-123", "AI_TIMEOUT_SECONDS": 5}
+    assert assistant.ask_model(config, {}, "Brief.") == "Done." and len(calls) == 3

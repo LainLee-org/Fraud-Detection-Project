@@ -3,6 +3,7 @@
 Payer history = the synthetic CSV history plus live payments saved in the database.
 Payments must arrive in time order, because features only look backwards.
 """
+import hashlib
 import json
 import threading
 import uuid
@@ -22,7 +23,7 @@ from ..core.inputs import text as _text
 from ..core.rules import APPROVE, BLOCK, REVIEW
 from ..methods.qr.method import QrMethod
 from ..methods.transfer.method import TransferMethod
-from ..models import (BlockedAccount, Decision, FraudReport, PaymentEvent, PaymentLock,
+from ..models import (BlockedAccount, Decision, Device, FraudReport, PaymentEvent, PaymentLock,
                       Review, Transaction)
 from ..payment_security import lock as payment_lock
 from ..payment_security import processor
@@ -62,6 +63,9 @@ class RiskService:
     def __init__(self, dataset_dir, model_dir, secret_key, review_at=None, block_at=None):
         self._secret_key = secret_key
         self.payers = {p["payer_id"]: p for p in seed_db._payer_rows(dataset_dir)}
+        # Shop details for reports. The signing keys are left out on purpose.
+        self.merchants = {m["merchant_id"]: {k: v for k, v in m.items() if k != "hmac_key"}
+                          for m in seed_db._merchant_rows(dataset_dir)}
         self._devices = seed_db._device_rows(dataset_dir)
         self._lock = threading.Lock()
         live = Transaction.query.join(Decision).all()
@@ -145,6 +149,14 @@ class RiskService:
         return {"method": name, "model": channel.model_name,
                 "review_at": channel.detector.review_at, "block_at": channel.detector.block_at,
                 "curve": channel.curve, **channel.test_results}
+
+    def case_report(self, transaction_id):
+        decision = Decision.query.filter_by(transaction_id=transaction_id).first()
+        thresholds = None
+        if decision is not None:
+            detector = self.channel(decision.transaction.method).detector
+            thresholds = {"review_at": detector.review_at, "block_at": detector.block_at}
+        return build_case_report(transaction_id, thresholds, self.payers, self.merchants)
 
     @staticmethod
     def _history_row(t):
@@ -403,33 +415,220 @@ def record_assistant_use(transaction_id, note):
     db.session.commit()
 
 
-def decision_log():
-    """Every system decision and analyst action, oldest first."""
+def decision_log(transaction_id=None):
+    """Every system decision and analyst action, oldest first. One payment's, if given."""
+    only = (lambda q: q.filter_by(transaction_id=transaction_id)) if transaction_id else (lambda q: q)
     events = [{
         "time": d.created_at, "actor": "system", "action": d.decision,
         "transaction_id": d.transaction_id, "note": None,
-    } for d in Decision.query.all()]
+    } for d in only(Decision.query).all()]
     events += [{
         "time": r.created_at, "actor": r.analyst_id, "action": r.verdict,
         "transaction_id": r.transaction_id, "note": r.note,
-    } for r in Review.query.all()]
+    } for r in only(Review.query).all()]
     events += [{
         "time": p.created_at,
         "actor": "case assistant" if p.action == "AI_ASSIST" else "payment security",
         "action": p.action,
         "transaction_id": p.transaction_id, "note": p.note,
-    } for p in PaymentEvent.query.order_by(PaymentEvent.event_id).all()]
+    } for p in only(PaymentEvent.query).order_by(PaymentEvent.event_id).all()]
     events += [{
         "time": r.created_at, "actor": "customer", "action": "REPORTED",
         "transaction_id": r.transaction_id,
         "note": ". ".join(filter(None, (REPORT_REASONS[r.reason], r.note))),
-    } for r in FraudReport.query.all()]
+    } for r in only(FraudReport.query).all()]
     events += [{
         "time": b.created_at, "actor": b.analyst_id, "action": "ACCOUNT_BLOCKED",
         "transaction_id": b.transaction_id, "note": b.account_id,
-    } for b in BlockedAccount.query.all()]
+    } for b in only(BlockedAccount.query).all()]
     events.sort(key=lambda e: e["time"])
     return [{**e, "time": e["time"].isoformat(timespec="seconds")} for e in events]
+
+
+# The signals analysts see in a case, matched on the text of the reasons.
+SIGNALS = [
+    ("Model score", "fraud model scored"),
+    ("New device", "new for this payer"),
+    ("Quick payments", "within 10 minutes"),
+    ("Many payers, one account", "different payers"),
+    ("Account not registered", "not registered"),
+    ("Failed QR check", "safety check"),
+    ("Name or phone mismatch", "does not match the account holder"),
+    ("Blacklisted account", "blacklist"),
+]
+
+
+def _rate(part, whole):
+    return round(part / whole, 4) if whole else None
+
+
+REPORT_NOTES = [
+    "Synthetic demo data. No real customer, account or payment is described here.",
+    "A flag is a system decision, not confirmed fraud. Only an analyst verdict in the timeline "
+    "records a human decision.",
+    "Assistant (AI) drafts are not part of this report. Their use appears in the timeline only.",
+    "This report contains personal and account details. Share it only with people who need it.",
+    "The fingerprint shows whether this file changed after it was made. It does not prove who "
+    "made it. The log is kept by the same server, so it is not tamper-proof evidence.",
+]
+
+
+def build_case_report(transaction_id, thresholds=None, payers=None, merchants=None):
+    """Everything the system knows about one payment, with a fingerprint over the contents."""
+    decision = Decision.query.filter_by(transaction_id=transaction_id).first()
+    if decision is None:
+        raise PaymentError("No decision for this transaction.", 404)
+    t = decision.transaction
+    payer = (payers or {}).get(t.payer_id)
+    merchant = (merchants or {}).get(t.merchant_id)
+    device = db.session.get(Device, t.device_id) if t.device_id else None
+    session = decision.qr_session
+    block = db.session.get(BlockedAccount, t.beneficiary_id)
+    case = serialise(decision)
+    body = {
+        "report_version": 1,
+        "report_id": f"CR-{transaction_id}",
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "data_label": "Synthetic demo data. Not evidence from a real investigation.",
+        "payment": {
+            "transaction_id": transaction_id, "method": t.method, "amount_dzd": t.amount_dzd,
+            "timestamp": t.timestamp.isoformat(), "city": t.city,
+            "beneficiary_account": t.beneficiary_id, "recipient_name_typed": t.recipient_name,
+            "payer": payer and {"id": payer["payer_id"], "name": payer["name"],
+                                "home_city": payer["home_city"], "status": payer["status"],
+                                "account_created": payer["account_created_at"].isoformat()},
+            "merchant": merchant and {"id": merchant["merchant_id"], "name": merchant["name"],
+                                      "city": merchant["city"], "category": merchant["category"],
+                                      "verification_status": merchant["verification_status"]},
+            "device": device and {"id": device.device_id, "type": device.device_type},
+        },
+        "decision": {
+            "decision": decision.decision, "status": decision.status, "score": case["score"],
+            "thresholds": thresholds, "reasons": case["reasons"], "decided_at": case["decided_at"],
+        },
+        "qr_check": session and {
+            "verdict": session.verdict, "format_valid": session.format_valid,
+            "signature_valid": session.signature_valid, "read_from": session.decode_source,
+            "qr_text": session.qr_text,
+        },
+        "customer_report": case["report"],
+        "analyst_reviews": [{"analyst": r.analyst_id, "verdict": r.verdict, "note": r.note,
+                             "time": r.created_at.isoformat(timespec="seconds")}
+                            for r in Review.query.filter_by(transaction_id=transaction_id)
+                            .order_by(Review.created_at).all()],
+        "account_block": block and {"account": block.account_id, "analyst": block.analyst_id,
+                                    "time": block.created_at.isoformat(timespec="seconds")},
+        "payment_outcome": case["payment"],
+        "timeline": decision_log(transaction_id),
+        "notes": REPORT_NOTES,
+    }
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    body["fingerprint"] = {
+        "algorithm": "SHA-256",
+        "covers": "every other field of this report, as JSON with sorted keys and no spaces",
+        "value": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+    }
+    return body
+
+
+# When the numbers are firm enough to recommend something (see actions() below).
+MIN_DECIDED_ALL = 10
+MIN_DECIDED_GROUP = 5
+WRONG_FLAG_SHARE = 0.6    # most decided flags were honest customers: retune
+RIGHT_FLAG_SHARE = 0.8    # nearly all decided flags were fraud: keep
+SLOW_CASE_MINUTES = 30
+
+
+def _group(flagged, key):
+    """Flags, decisions and wrong flags per value of key (a city, a payment method)."""
+    groups = {}
+    for d in flagged:
+        groups.setdefault(key(d), []).append(d)
+    rows = []
+    for name, items in groups.items():
+        decided = sum(d.status in ("CONFIRMED_FRAUD", "CLEARED_LEGITIMATE") for d in items)
+        cleared = sum(d.status == "CLEARED_LEGITIMATE" for d in items)
+        rows.append({"name": name, "flagged": len(items), "decided": decided,
+                     "confirmed": decided - cleared, "cleared": cleared,
+                     "cleared_share": _rate(cleared, decided)})
+    rows.sort(key=lambda row: (-row["flagged"], row["name"]))
+    return rows
+
+
+def actions(decided, oldest, signals, cities):
+    """What to do next, from the numbers. Structured, so the page can translate it."""
+    out = []
+    if decided < MIN_DECIDED_ALL:
+        out.append({"kind": "few", "decided": decided, "needed": MIN_DECIDED_ALL})
+    for s in signals:
+        if s["decided"] < MIN_DECIDED_GROUP:
+            continue
+        if s["cleared_share"] >= WRONG_FLAG_SHARE:
+            out.append({"kind": "retune", "name": s["signal"],
+                        "cleared": s["cleared"], "decided": s["decided"]})
+        elif 1 - s["cleared_share"] >= RIGHT_FLAG_SHARE:
+            out.append({"kind": "keep", "name": s["signal"],
+                        "confirmed": s["confirmed"], "decided": s["decided"]})
+    for c in cities:
+        if c["decided"] >= MIN_DECIDED_GROUP and c["cleared_share"] >= WRONG_FLAG_SHARE:
+            out.append({"kind": "place", "name": c["name"],
+                        "cleared": c["cleared"], "decided": c["decided"]})
+    if oldest is not None and oldest > SLOW_CASE_MINUTES:
+        out.append({"kind": "queue", "minutes": round(oldest)})
+    return out
+
+
+def kpis(decisions=None):
+    """Numbers for the analyst dashboard. A flag is not fraud: only analyst decisions count."""
+    if decisions is None:
+        decisions = Decision.query.all()
+    flagged = [d for d in decisions if d.decision in (REVIEW, BLOCK)]
+    confirmed = [d for d in flagged if d.status == "CONFIRMED_FRAUD"]
+    cleared = [d for d in flagged if d.status == "CLEARED_LEGITIMATE"]
+    waiting = [d for d in decisions if d.status in ("HELD_FOR_REVIEW", "REPORTED")]
+    now = datetime.now()
+    oldest = max(((now - d.created_at).total_seconds() / 60 for d in waiting), default=None)
+
+    last_review = {}
+    for review in Review.query.order_by(Review.created_at).all():
+        last_review[review.transaction_id] = review.created_at
+    minutes = sorted(
+        max(0.0, (last_review[d.transaction_id] - d.created_at).total_seconds() / 60)
+        for d in confirmed + cleared if d.transaction_id in last_review)
+    middle = len(minutes) // 2
+    median = None if not minutes else (
+        minutes[middle] if len(minutes) % 2 else (minutes[middle - 1] + minutes[middle]) / 2)
+
+    signals = []
+    for label, needle in SIGNALS:
+        hit = [d for d in flagged
+               if any(needle in reason for reason in json.loads(d.explanation or "[]"))]
+        done = sum(d.status in ("CONFIRMED_FRAUD", "CLEARED_LEGITIMATE") for d in hit)
+        wrong = sum(d.status == "CLEARED_LEGITIMATE" for d in hit)
+        if hit:
+            signals.append({"signal": label, "flagged": len(hit), "decided": done,
+                            "confirmed": done - wrong, "cleared": wrong,
+                            "cleared_share": _rate(wrong, done)})
+    signals.sort(key=lambda s: -s["flagged"])
+    decided = len(confirmed) + len(cleared)
+    cities = _group(flagged, lambda d: d.transaction.city)[:8]
+    oldest = None if oldest is None else round(max(0.0, oldest), 1)
+    amount = lambda items: sum(d.transaction.amount_dzd for d in items)
+    return {
+        "money_dzd": {"flagged": amount(flagged), "confirmed_fraud": amount(confirmed),
+                      "cleared": amount(cleared), "waiting": amount(waiting)},
+        "by_method": _group(flagged, lambda d: d.transaction.method),
+        "by_city": cities,
+        "actions": actions(decided, oldest, signals, cities),
+        "flag_rate": _rate(len(flagged), len(decisions)),
+        "decided": decided,
+        "confirmed_share": _rate(len(confirmed), decided),
+        "cleared_share": _rate(len(cleared), decided),
+        "waiting": len(waiting),
+        "oldest_waiting_minutes": oldest,
+        "median_minutes_to_decision": None if median is None else round(median, 1),
+        "signals": signals,
+    }
 
 
 def summary():
@@ -447,4 +646,5 @@ def summary():
         "analyst_confirmed_fraud": by_status("CONFIRMED_FRAUD"),
         "analyst_cleared_legitimate": by_status("CLEARED_LEGITIMATE"),
         "analyst_escalated": by_status("ESCALATED"),
+        "kpis": kpis(decisions),
     }

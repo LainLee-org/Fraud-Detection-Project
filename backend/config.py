@@ -33,7 +33,7 @@ class Config:
     # Without a key the assistant answers from templates. The key belongs in .env, never in code.
     AI_API_KEY = os.getenv("GEMINI_API_KEY") or None
     AI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "12"))
+    AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "25"))
     MAX_AI_ANSWERS_PER_CASE = int(os.getenv("MAX_AI_ANSWERS_PER_CASE", "5"))
 
     # Uploads: QR images only, small, never executed.

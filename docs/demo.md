@@ -81,6 +81,11 @@ Scroll to **Blocked by the system**:
 
 Then open **Transactions** and show the decision log.
 
+Back on the **Dashboard**, the **Analyst KPIs** card now shows the share of flags the analysts cleared
+or confirmed, how long cases wait, and which signal caused the most wrong flags.
+
+> "Only analyst decisions count here. A flag alone is never counted as fraud."
+
 ## 6. Results and limits (40 seconds, Dashboard)
 
 > "System flags and analyst-confirmed fraud are counted separately. We trained on earlier payments
@@ -104,6 +109,15 @@ Click **Usual transfer** (expected: **APPROVE**), **Account takeover** (**BLOCK*
 The second shows two accounts under the name Walid Ould Ahmed, told apart by the phone ending.
 To type it yourself: account `SYN-ALG-C9039-01`, name `Walid Ould Ahmed`, digits `2689` (held);
 with `6342` the recipient check passes. Click each example once.
+
+## The case report (20 seconds, any payment)
+
+Open **Transactions**, click a payment, then **Case report** (also a link under each case in the Review
+Queue). Click **Print or save as PDF**, or **Download JSON**.
+
+> "Every payment has a full record for an investigation: the payment, the system's reasons, the QR
+> check, the analyst's verdict and note, and a timeline. A fingerprint shows if the file was changed
+> afterwards."
 
 ## More codes that land in the Review Queue
 

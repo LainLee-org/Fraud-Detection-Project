@@ -52,6 +52,12 @@ def pay(transaction_id):
     return jsonify(_service().pay(transaction_id, request.get_json(silent=True)))
 
 
+@bp.get("/payments/<transaction_id>/case-report")
+def case_report(transaction_id):
+    """A full record of one payment for an investigation. Read only."""
+    return jsonify(_service().case_report(transaction_id))
+
+
 @bp.post("/payments/<transaction_id>/report")
 def report(transaction_id):
     return jsonify(_service().report(transaction_id, request.get_json(silent=True)))

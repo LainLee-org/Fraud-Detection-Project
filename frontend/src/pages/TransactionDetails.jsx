@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import SecurePayment from '../components/SecurePayment'
 import { dzd, methodName, time, words } from '../components/format'
@@ -47,7 +47,10 @@ export default function TransactionDetails() {
 
   return (
     <>
-      <PageHeader title="Transaction Details" subtitle={p.transaction_id}>{back}</PageHeader>
+      <PageHeader title="Transaction Details" subtitle={p.transaction_id}>
+        {back}
+        <Link to={`/transactions/${id}/report`} className="cb-btn cb-btn-sm"><FileText size={15} aria-hidden="true" />{t('Case report')}</Link>
+      </PageHeader>
       <div className="flex flex-col gap-4">
         <Land i={0} className="cb-pane p-5" label="Decision">
           <PaymentResult payment={p} />

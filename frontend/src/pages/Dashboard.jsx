@@ -63,6 +63,131 @@ function Facts({ s }) {
   )
 }
 
+const minutes = (m) => (m == null ? '–' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`)
+const share = (x) => (x == null ? '–' : percent(x))
+const dzd = (n) => `${n0(n)} DZD`
+
+// One line of advice per kind. The server sends the numbers, the page words them.
+const ACTION_TEXT = {
+  few: ['Only {decided} cases are decided. Decide at least {needed} before trusting these shares.', 'wait'],
+  retune: ['Review the “{name}” signal: {cleared} of {decided} decided flags were honest customers.', 'act'],
+  keep: ['Keep the “{name}” signal: {confirmed} of {decided} decided flags were fraud.', 'good'],
+  place: ['Many wrong flags in {name}: {cleared} of {decided} decided flags were honest. Check the rules for that city.', 'act'],
+  queue: ['The oldest case has waited {minutes} minutes. Decide it first.', 'act'],
+}
+const ACTION_STYLE = { act: 'bg-[#fdf0e1]', good: 'bg-[#e4f4e8]', wait: 'bg-white/60' }
+
+function Table({ title, rows, nameLabel }) {
+  const { t } = useI18n()
+  return (
+    <div className="min-w-0">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="cb-muted text-[13px]">{t('No flagged payments yet.')}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="cb-muted">
+              <tr>
+                <th className="py-1.5 pr-3 font-semibold">{nameLabel}</th>
+                <th className="px-3 py-1.5 font-semibold">{t('Flagged')}</th>
+                <th className="px-3 py-1.5 font-semibold">{t('Decided')}</th>
+                <th className="px-3 py-1.5 font-semibold">{t('Confirmed fraud')}</th>
+                <th className="px-3 py-1.5 font-semibold">{t('Cleared as legitimate')}</th>
+                <th className="py-1.5 pl-3 font-semibold">{t('Cleared share')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.name || r.signal} className="border-t border-[var(--cb-line-2)]">
+                  <td className="py-2 pr-3 font-medium">{t(r.name || r.signal)}</td>
+                  <td className="px-3 py-2">{r.flagged}</td>
+                  <td className="px-3 py-2">{r.decided}</td>
+                  <td className="px-3 py-2">{r.confirmed}</td>
+                  <td className="px-3 py-2">{r.cleared}</td>
+                  <td className="py-2 pl-3">{r.decided ? share(r.cleared_share) : t('not decided yet')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** What the analysts' decisions say about the flags. Only analyst decisions count as truth. */
+function Kpis({ k }) {
+  const { t } = useI18n()
+  const tiles = [
+    ['Payments flagged by the system', share(k.flag_rate), 'Share of all payments held or blocked.'],
+    ['Flags cleared as legitimate', share(k.cleared_share), 'Among decided cases: honest customers who were stopped.'],
+    ['Flags confirmed as fraud', share(k.confirmed_share), 'Among decided cases: flags an analyst confirmed.'],
+    ['Oldest case waiting', minutes(k.oldest_waiting_minutes), 'How long the longest-waiting case has been open.'],
+    ['Median time to decision', minutes(k.median_minutes_to_decision), 'From the flag to the analyst’s decision.'],
+  ]
+  const money = [
+    ['Amount held or blocked', k.money_dzd.flagged, 'All flagged payments, decided or not.'],
+    ['Confirmed as fraud', k.money_dzd.confirmed_fraud, 'Money an analyst confirmed was fraud.'],
+    ['Delayed for honest customers', k.money_dzd.cleared, 'Money in flags an analyst cleared as legitimate.'],
+    ['Still waiting for a decision', k.money_dzd.waiting, 'Money in cases nobody has decided yet.'],
+  ]
+  return (
+    <>
+      <header className="mb-3.5 flex min-h-8 items-center">
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+          {t('Analyst KPIs')} <InfoDot text={t('Based on {n} decided cases. Few decisions means the shares can change a lot.', { n: k.decided })} />
+        </h2>
+      </header>
+
+      <h3 className="mb-2 text-sm font-semibold">{t('What to do next')}</h3>
+      <ul className="m-0 mb-4 grid list-none gap-2 p-0">
+        {k.actions.length === 0 && (
+          <li className="rounded-[14px] bg-white/60 px-4 py-2.5 text-[13px]">{t('Nothing needs attention right now.')}</li>
+        )}
+        {k.actions.map((a) => {
+          const [text, style] = ACTION_TEXT[a.kind]
+          return (
+            <li key={a.kind + (a.name || '')} className={`rounded-[14px] px-4 py-2.5 text-[13px] ${ACTION_STYLE[style]}`}>
+              {t(text, { ...a, name: a.name ? t(a.name) : '' })}
+            </li>
+          )
+        })}
+      </ul>
+
+      <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {tiles.map(([label, value, hint]) => (
+          <div key={label} className="cb-well rounded-[16px] px-4 py-3" title={t(hint)}>
+            <dt className="cb-muted text-[12.5px] font-semibold">{t(label)}</dt>
+            <dd className="m-0 mt-1 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h3 className="mb-2 mt-5 text-sm font-semibold">{t('Money')}</h3>
+      <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {money.map(([label, value, hint]) => (
+          <div key={label} className="cb-well rounded-[16px] px-4 py-3" title={t(hint)}>
+            <dt className="cb-muted text-[12.5px] font-semibold">{t(label)}</dt>
+            <dd className="m-0 mt-1 text-xl font-semibold tracking-[-0.02em]">{dzd(value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <Table title={t('Which signals led to wrong flags')} rows={k.signals} nameLabel={t('Signal')} />
+        <Table title={t('Where flags come from: payment method')} rows={k.by_method.map((r) => ({ ...r, name: r.name === 'qr' ? 'QR' : 'Transfer' }))} nameLabel={t('Method')} />
+      </div>
+      <div className="mt-5">
+        <Table title={t('Where flags come from: city')} rows={k.by_city} nameLabel={t('City')} />
+      </div>
+      <p className="cb-faint mt-3 text-[12.5px]">
+        {t('A signal with a high cleared share often stops honest customers. Review it before the next demo or release.')}
+      </p>
+    </>
+  )
+}
+
 export default function Dashboard() {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -202,7 +327,13 @@ export default function Dashboard() {
               </Land>
             )}
 
-            <Land i={6} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Model test results">
+            {summary.data?.kpis && (
+              <Land i={6} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Analyst KPIs">
+                <Kpis k={summary.data.kpis} />
+              </Land>
+            )}
+
+            <Land i={7} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Model test results">
               <section id="test-results">
                 <header className="mb-3.5 flex min-h-8 items-center">
                   <h2 className="text-[15px] font-semibold">{t('Model test results (synthetic data)')}</h2>
