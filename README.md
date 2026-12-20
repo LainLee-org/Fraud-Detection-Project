@@ -1,4 +1,4 @@
-# Sentinel Finance
+# Sentinel PayGuard
 
 Fraud detection for instant QR payments, extended to account transfers, built for the C1 challenge of the BankTech AI & Deep Tech
 Hackathon. Each **simulated** payment gets one of three decisions, **approve, review or block**, with
